@@ -295,6 +295,7 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
     }
 
     private fun setupNavigationControls() {
+        binding.layoutAppRoot.bindTabBar(binding.bottomNavMain)
         binding.bottomNavMain?.setOnTabSelectedListener { tab ->
             switchTab(tab, animateNav = true)
         }
@@ -319,6 +320,7 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
     private fun switchTab(tab: MainTab, animateNav: Boolean) {
         currentTab = tab
         binding.tvMainHeaderTitle.setText(tabTitleRes(tab))
+        binding.bottomNavMain?.setCollapsed(false, animate = animateNav)
         binding.bottomNavMain?.selectTab(tab, animate = animateNav, dispatch = false)
         binding.navRailMain?.menu?.findItem(tabMenuId(tab))?.isChecked = true
 

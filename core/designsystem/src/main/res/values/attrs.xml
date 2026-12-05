@@ -26,4 +26,17 @@
     <attr name="palMuted" format="color" />
     <attr name="palInput" format="color" />
     <attr name="palPopover" format="color" />
+    <!-- Reusable LiquidGlassTabBar Custom Attributes -->
+    <declare-styleable name="LiquidGlassTabBar">
+        <attr name="lgtbCornerRadius" format="dimension" />
+        <attr name="lgtbInnerPadding" format="dimension" />
+        <attr name="lgtbCompactScale" format="float" />
+        <attr name="lgtbRefractionScale" format="float" />
+        <attr name="lgtbGlassTint" format="color" />
+        <attr name="lgtbGlassBorderColor" format="color" />
+        <attr name="lgtbDropletTint" format="color" />
+        <attr name="lgtbActiveColor" format="color" />
+        <attr name="lgtbInactiveColor" format="color" />
+        <attr name="lgtbAutoCollapseOnScroll" format="boolean" />
+    </declare-styleable>
 </resources>
