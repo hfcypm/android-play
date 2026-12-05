@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -30,13 +30,37 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run JVM unit tests across all modules
-        run: ./gradlew testDebugUnitTest --continue
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew test testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|^> |FAILED|Exception)" gradle-test.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=Gradle Test Failure::$line"
+            done
+            exit 1
+          }
 
       - name: Run Android Lint on app module
-        run: ./gradlew :app:lintDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:lintDebug --stacktrace 2>&1 | tee gradle-lint.log || {
+            grep -E "(Error:|FAILURE:|What went wrong|^> )" gradle-lint.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=Gradle Lint Failure::$line"
+            done
+            exit 1
+          }
 
       - name: Assemble Debug APK
-        run: ./gradlew :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee gradle-assemble.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|^> |Exception)" gradle-assemble.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=Gradle Assemble Failure::$line"
+            done
+            exit 1
+          }
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4

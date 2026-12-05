@@ -1,6 +1,7 @@
 package com.playhm.android.core.ui.navigation
 
 import android.content.Context
+import android.content.ContextWrapper
 
 /**
  * Cross-module navigation contract implemented by the host Activity so feature modules
@@ -14,4 +15,8 @@ interface PlayHmNavigator {
     fun openLabIndex()
 }
 
-fun Context.findNavigator(): PlayHmNavigator? = this as? PlayHmNavigator
+tailrec fun Context.findNavigator(): PlayHmNavigator? = when (this) {
+    is PlayHmNavigator -> this
+    is ContextWrapper -> baseContext?.findNavigator()
+    else -> null
+}

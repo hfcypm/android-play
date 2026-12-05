@@ -16,9 +16,12 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
             extensions.configure<LibraryExtension> {
                 configureKotlinAndroid(this)
-                defaultConfig.targetSdk = AndroidBuildConfig.TARGET_SDK
+                testOptions.targetSdk = AndroidBuildConfig.TARGET_SDK
+                lint.targetSdk = AndroidBuildConfig.TARGET_SDK
                 defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-                defaultConfig.consumerProguardFiles("consumer-rules.pro")
+                if (file("consumer-rules.pro").exists()) {
+                    defaultConfig.consumerProguardFiles("consumer-rules.pro")
+                }
                 testOptions {
                     animationsDisabled = true
                     unitTests {
