@@ -49,7 +49,7 @@
    }
    ```
    - `FAIL_ON_PROJECT_REPOS` 强制所有依赖源统一由根工程管控，任何子模块私自声明 `repositories {}` 会直接报错。
-   - `includeGroupByRegex` 限定只有 `com.android.*`、`com.google.*`、`androidx.*` 才去查询 Google Maven，其余第三方库（OkHttp、Jsoup、Coil、Kotlinx）直接走 Maven Central，既加快依赖解析速度，又避免供应链同名包混淆风险。
+   - `includeGroupByRegex` 限定只有 `com.android.*`、`com.google.*`、`androidx.*` 才去查询 Google Maven，其余第三方库优先走 Google Cloud 官方 Maven Central 全球镜像（`maven-central.storage-download.googleapis.com/maven2/`）并以 `mavenCentral()` 兜底，既彻底规避共享 CI Runner 并发拉取大体积测试运行时包（如 Robolectric Native Runtime）触发的 HTTP 429 限流，又杜绝供应链同名包混淆风险。
 
 3. **开启类型安全项目访问器（Type-Safe Project Accessors）**：
    ```kotlin

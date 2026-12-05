@@ -32,6 +32,17 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.all {
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "gcs-maven-central")
+            it.maxHeapSize = "2g"
+        }
+    }
+
     lint {
         abortOnError = true
         checkReleaseBuilds = false
