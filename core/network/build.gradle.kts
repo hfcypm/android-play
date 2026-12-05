@@ -21,4 +21,5 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
 
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(projects.core.datastore)
 }

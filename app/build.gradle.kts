@@ -10,7 +10,7 @@ android {
         applicationId = "com.playhm.android"
         versionCode = 1
         versionName = "1.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.playhm.android.HiltTestRunner"
     }
 
     buildTypes {
@@ -30,6 +30,21 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+            all {
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2/",
+                )
+                it.systemProperty("robolectric.dependency.repo.id", "gcs-maven-central")
+                it.maxHeapSize = "2g"
+            }
+        }
     }
 
     lint {
@@ -58,6 +73,8 @@ dependencies {
     implementation(projects.core.database)
     implementation(projects.core.network)
     implementation(projects.core.reader)
+    testImplementation(projects.core.reader)
+    testImplementation(projects.core.data)
     implementation(projects.core.domain)
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
@@ -87,4 +104,20 @@ dependencies {
     testImplementation(projects.core.testing)
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
+
+    androidTestImplementation(projects.core.testing)
+    androidTestImplementation(projects.core.data)
+    androidTestImplementation(projects.core.reader)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
 }

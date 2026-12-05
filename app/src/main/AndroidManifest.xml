@@ -18,6 +18,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.PlayHM"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -27,22 +28,26 @@
 
         <activity
             android:name="com.playhm.android.feature.system.TreeDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
 
         <activity
             android:name="com.playhm.android.feature.auth.AuthActivity"
             android:exported="false"
+            android:theme="@style/Theme.PlayHM"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Clean SSRF-guarded Reader Mode / WebView fallback (cleartext legacy blogs allowed) -->
         <activity
             android:name="com.playhm.android.feature.reader.WebDetailActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
 
         <activity
             android:name="com.playhm.android.feature.lab.LabActivity"
             android:exported="false"
+            android:theme="@style/Theme.PlayHM"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Per-app language support for Android 12 and below -->

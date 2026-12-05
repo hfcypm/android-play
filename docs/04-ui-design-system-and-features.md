@@ -21,11 +21,11 @@
 
 1. 基础主题 `Theme.PlayHM`（分别定义在 `values/themes.xml` 与 `values-night/themes.xml`）继承自 `Theme.Material3.DayNight.NoActionBar`，提供默认经典配色的全套 `pal*` 值，并将 Material 3 原生属性（`colorPrimary`, `colorSurface`, `colorOnSurface`）桥接到 `?attr/pal*`。
 2. 7 套皮肤对应 7 个轻量级 `ThemeOverlay.PlayHM.Skin.*` 样式（同样在 `values/` 与 `values-night/` 各有一份，合计 **7 × 2 = 14 套完整明暗调色板**）。
-3. 每个 `Activity.onCreate()` 在 `super.onCreate()` 之前读取当前皮肤并执行一行：
+3. 每个 `@AndroidEntryPoint` `Activity.onCreate()` 在 `super.onCreate(savedInstanceState)` 完成 Hilt 依赖注入之后、`inflate` 视图树之前读取当前皮肤并执行一行：
    ```kotlin
    theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
    ```
-   即可让整个视图树中的 `@drawable/bg_glass_card`、`?attr/palTextPrimary` 等所有 XML 引用瞬间解析为目标节日皮肤色值！
+   既保证 Hilt 字段注入严格先于属性读取（杜绝冷启动 `UninitializedPropertyAccessException`），又让随后渲染的整个视图树中的 `@drawable/bg_glass_card`、`?attr/palTextPrimary` 等所有 XML 引用瞬间解析为目标节日皮肤色值！
 
 ---
 

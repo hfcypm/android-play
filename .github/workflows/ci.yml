@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Assemble Debug & Unit Tests
+    name: Assemble Debug, Unit & Smoke Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -29,13 +29,30 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run JVM unit tests across all modules
+      - name: Cache Robolectric Android SDK runtime jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-v1
+
+      - name: Run JVM unit tests & Robolectric/MockWebServer smoke tests
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --stacktrace 2>&1 | tee gradle-test.log || {
-            grep -E "(^e: |FAILURE:|What went wrong|^\* |> Task .* FAILED|FAILED$|Exception:|Error:)" gradle-test.log | tail -n 10 | while IFS= read -r line; do
-              echo "::error title=Gradle Test Failure::$line"
+          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --info --stacktrace 2>&1 | tee gradle-test.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|FAILED|Exception:|AssertionError|at com\.playhm\.)" gradle-test.log | tail -n 18 | while IFS= read -r line; do
+              echo "::error title=Gradle Test/Smoke Failure::$line"
+            done
+            exit 1
+          }
+
+      - name: Compile AndroidTest instrumentation smoke APK
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebugAndroidTest --stacktrace 2>&1 | tee gradle-androidtest.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|> Task .* FAILED|Exception:)" gradle-androidtest.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=AndroidTest Build Failure::$line"
             done
             exit 1
           }

@@ -98,10 +98,11 @@ class LabActivity : AppCompatActivity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val settings = runBlocking { settingsRepository.userSettings.first() }
-        theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        val settings = runBlocking { settingsRepository.userSettings.first() }
+        theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
 
         binding = ActivityLabBinding.inflate(layoutInflater)
         setContentView(binding.root)

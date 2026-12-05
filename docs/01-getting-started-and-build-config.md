@@ -49,7 +49,7 @@
    }
    ```
    - `FAIL_ON_PROJECT_REPOS` 强制所有依赖源统一由根工程管控，任何子模块私自声明 `repositories {}` 会直接报错。
-   - `includeGroupByRegex` 限定只有 `com.android.*`、`com.google.*`、`androidx.*` 才去查询 Google Maven，其余第三方库（OkHttp、Jsoup、Coil、Kotlinx）直接走 Maven Central，既加快依赖解析速度，又避免供应链同名包混淆风险。
+   - `includeGroupByRegex` 限定只有 `com.android.*`、`com.google.*`、`androidx.*` 才去查询 Google Maven，其余第三方库优先走 Google Cloud 官方 Maven Central 全球镜像（`maven-central.storage-download.googleapis.com/maven2/`）并以 `mavenCentral()` 兜底，既彻底规避共享 CI Runner 并发拉取大体积测试运行时包（如 Robolectric Native Runtime）触发的 HTTP 429 限流，又杜绝供应链同名包混淆风险。
 
 3. **开启类型安全项目访问器（Type-Safe Project Accessors）**：
    ```kotlin
@@ -148,19 +148,22 @@ dependencies {
 在配置好 **JDK 17** 与 **Android SDK 35**（通过 `ANDROID_HOME` 指定或写入根目录 `local.properties` 的 `sdk.dir=...`）的机器上，可在仓库根目录执行以下命令：
 
 ```bash
-# 1. 运行全量 JVM 单元测试（覆盖 Android 模块的 Debug 单元测试 + 纯 Kotlin 模块的测试）
+# 1. 运行全量 JVM 单元测试 + Robolectric 全页面 UI 冒烟测试 + MockWebServer 协议冒烟测试
 ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test
 
-# 2. 执行全局 Android Lint 静态代码与资源检查
+# 2. 单独运行应用级 UI 冒烟测试（或编译真机 Espresso 插桩冒烟测试 APK）
+./gradlew :app:testDebugUnitTest :app:assembleDebugAndroidTest
+
+# 3. 执行全局 Android Lint 静态代码与资源检查
 ./gradlew :app:lintDebug
 
-# 3. 编译生成可安装的 Debug APK（输出路径：app/build/outputs/apk/debug/app-debug.apk）
+# 4. 编译生成可安装的 Debug APK（输出路径：app/build/outputs/apk/debug/app-debug.apk）
 ./gradlew :app:assembleDebug
 
-# 4. 编译经过 R8 代码压缩与资源瘦身的 Release 包
+# 5. 编译经过 R8 代码压缩与资源瘦身的 Release 包
 ./gradlew :app:assembleRelease
 
-# 5. 校验 build-logic 自定义 Gradle 插件规范性
+# 6. 校验 build-logic 自定义 Gradle 插件规范性
 ./gradlew :build-logic:convention:validatePlugins
 ```
 
