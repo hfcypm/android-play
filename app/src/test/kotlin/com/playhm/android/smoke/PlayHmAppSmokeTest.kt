@@ -93,8 +93,7 @@ class PlayHmAppSmokeTest {
                 assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(DesignR.string.tab_home))
 
                 // Verify strict icon <-> label horizontal center alignment and equal vertical baselines across all 5 tabs
-                val activePill = bottomNav.getChildAt(0)
-                val tabsRow = bottomNav.getChildAt(1) as android.widget.LinearLayout
+                val tabsRow = bottomNav.getChildAt(0) as android.widget.LinearLayout
                 assertThat(tabsRow.childCount).isEqualTo(5)
                 var baselineIconTop: Int? = null
                 var baselineLabelTop: Int? = null
@@ -118,7 +117,7 @@ class PlayHmAppSmokeTest {
                     }
                 }
 
-                // Cycle through all 5 primary tabs and verify Fragment attach + header title + exact pill alignment
+                // Cycle through all 5 primary tabs and verify Fragment attach + header title + exact Liquid Glass droplet alignment
                 val tabExpectations = listOf(
                     MainTab.PROJECT to DesignR.string.tab_project,
                     MainTab.OFFICIAL to DesignR.string.tab_official,
@@ -133,13 +132,33 @@ class PlayHmAppSmokeTest {
 
                     assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(expectedTitleRes))
                     val targetCell = tabsRow.getChildAt(MainTab.entries.indexOf(tab))
-                    assertThat(activePill.translationX).isWithin(0.5f).of(targetCell.left.toFloat())
-                    assertThat(activePill.width).isEqualTo(targetCell.width)
+                    val droplet = bottomNav.dropletBoundsSnapshot
+                    assertThat(droplet.left).isWithin(0.5f).of((bottomNav.paddingLeft + targetCell.left).toFloat())
+                    assertThat(droplet.width()).isWithin(0.5f).of(targetCell.width.toFloat())
 
                     val attached = activity.supportFragmentManager.findFragmentByTag(tab.route)
                     assertThat(attached).isNotNull()
                     assertThat(attached!!.isHidden).isFalse()
                 }
+
+                // Verify LiquidGlassTabBar collapse / expand morphing & backdrop refraction render pass
+                bottomNav.setCollapsed(true, animate = false)
+                assertThat(bottomNav.isCollapsed).isTrue()
+                assertThat(bottomNav.currentCollapseProgress).isEqualTo(1f)
+                assertThat((tabsRow.getChildAt(0) as android.widget.LinearLayout).getChildAt(1).alpha)
+                    .isEqualTo(0f)
+
+                val drawBitmap = android.graphics.Bitmap.createBitmap(
+                    bottomNav.width.coerceAtLeast(320),
+                    bottomNav.height.coerceAtLeast(60),
+                    android.graphics.Bitmap.Config.ARGB_8888,
+                )
+                bottomNav.draw(android.graphics.Canvas(drawBitmap))
+                drawBitmap.recycle()
+
+                bottomNav.setCollapsed(false, animate = false)
+                assertThat(bottomNav.isCollapsed).isFalse()
+                assertThat(bottomNav.currentCollapseProgress).isEqualTo(0f)
             }
         }
     }

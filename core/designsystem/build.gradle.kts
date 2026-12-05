@@ -12,5 +12,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     api(libs.androidx.dynamicanimation)
+    implementation(libs.androidx.recyclerview)
     implementation(libs.google.material)
+
+    testImplementation(libs.robolectric)
 }
