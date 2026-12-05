@@ -99,7 +99,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
     // =========================================================================================
 
     override fun onStartNestedScroll(child: View, target: View, axes: Int, type: Int): Boolean =
-        (axes and ViewCompat.SCROLL_AXIS_VERTICAL) != 0
+        linkedTabBar?.autoCollapseOnScroll == true && (axes and ViewCompat.SCROLL_AXIS_VERTICAL) != 0
 
     override fun onNestedScrollAccepted(child: View, target: View, axes: Int, type: Int) {
         nestedParentHelper.onNestedScrollAccepted(child, target, axes, type)
@@ -141,7 +141,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
 
     private fun handleNestedVerticalScroll(target: View, dyConsumed: Int) {
         val bar = linkedTabBar ?: return
-        if (bar.visibility != View.VISIBLE) return
+        if (!bar.autoCollapseOnScroll || bar.visibility != View.VISIBLE) return
         handledByNestedScrollThisGesture = true
         if (!target.canScrollVertically(-1)) {
             accumulatedScrollDy = 0f
@@ -160,7 +160,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val bar = linkedTabBar
-        if (bar != null && bar.visibility == View.VISIBLE) {
+        if (bar != null && bar.autoCollapseOnScroll && bar.visibility == View.VISIBLE) {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     lastTouchX = ev.x
