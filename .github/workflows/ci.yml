@@ -33,8 +33,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew test testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log || {
-            grep -E "(^e: |FAILURE:|What went wrong|^> |FAILED|Exception)" gradle-test.log | head -n 15 | while IFS= read -r line; do
+          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --stacktrace 2>&1 | tee gradle-test.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|^\* |> Task .* FAILED|FAILED$|Exception:|Error:)" gradle-test.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=Gradle Test Failure::$line"
             done
             exit 1
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :app:lintDebug --stacktrace 2>&1 | tee gradle-lint.log || {
-            grep -E "(Error:|FAILURE:|What went wrong|^> )" gradle-lint.log | head -n 15 | while IFS= read -r line; do
+            grep -E "(Error:|FAILURE:|What went wrong|> Task .* FAILED)" gradle-lint.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=Gradle Lint Failure::$line"
             done
             exit 1
@@ -56,7 +56,7 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee gradle-assemble.log || {
-            grep -E "(^e: |FAILURE:|What went wrong|^> |Exception)" gradle-assemble.log | head -n 15 | while IFS= read -r line; do
+            grep -E "(^e: |FAILURE:|What went wrong|> Task .* FAILED|Exception:)" gradle-assemble.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=Gradle Assemble Failure::$line"
             done
             exit 1
