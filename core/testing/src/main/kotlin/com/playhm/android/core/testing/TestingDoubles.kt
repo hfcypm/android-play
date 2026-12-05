@@ -184,7 +184,7 @@ class FakeMineRepository : MineRepository {
 
 class FakeHomeRepository : HomeRepository {
     var bannersResult: AppResult<List<Banner>> = AppResult.Success(
-        listOf(Banner(1L, "HarmonyOS Banner", "https://wanandroid.com/b.png", "https://wanandroid.com")),
+        listOf(Banner(1L, "HarmonyOS Banner", "", "https://wanandroid.com")),
     )
     val pages = mutableMapOf<Int, AppResult<PageData<Article>>>()
 

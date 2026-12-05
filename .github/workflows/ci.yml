@@ -39,8 +39,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --stacktrace 2>&1 | tee gradle-test.log || {
-            grep -E "(^e: |FAILURE:|What went wrong|^\* |> Task .* FAILED|FAILED$|Exception:|AssertionError)" gradle-test.log | tail -n 12 | while IFS= read -r line; do
+          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --info --stacktrace 2>&1 | tee gradle-test.log || {
+            grep -E "(^e: |FAILURE:|What went wrong|FAILED|Exception:|AssertionError|at com\.playhm\.)" gradle-test.log | tail -n 18 | while IFS= read -r line; do
               echo "::error title=Gradle Test/Smoke Failure::$line"
             done
             exit 1

@@ -5,6 +5,8 @@ import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import coil.Coil
+import coil.ImageLoader
 import com.google.android.material.navigationrail.NavigationRailView
 import com.google.common.truth.Truth.assertThat
 import com.playhm.android.MainActivity
@@ -17,6 +19,7 @@ import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.MainTab
 import com.playhm.android.core.testing.FakeAuthRepository
+import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
 import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
@@ -49,8 +52,11 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class PlayHmAppSmokeTest {
 
-    @get:Rule
+    @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val mainDispatcherRule = MainDispatcherRule()
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
@@ -64,6 +70,12 @@ class PlayHmAppSmokeTest {
     fun setUp() {
         hiltRule.inject()
         appContext = ApplicationProvider.getApplicationContext()
+        // Install an offline-only Coil ImageLoader so Banner/Project ImageViews never hit real DNS/TCP
+        Coil.setImageLoader(
+            ImageLoader.Builder(appContext)
+                .networkObserverEnabled(false)
+                .build(),
+        )
     }
 
     @Test
