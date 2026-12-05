@@ -1,0 +1,40 @@
+# Ignore Gradle project-specific cache directory
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Ignore Gradle GUI config
+gradle-app.setting
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Keystore files
+*.jks
+*.keystore
+
+# Crashlytics / Google Services
+crashlytics.properties
+crashlytics-build.properties
+fabric.properties
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Test & coverage outputs
+jacoco.exec
+**/jacoco/

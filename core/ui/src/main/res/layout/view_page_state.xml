@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutPageStateRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:minHeight="240dp"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <!-- Loading -->
+    <LinearLayout
+        android:id="@+id/groupStateLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ProgressBar
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:indeterminateTint="?attr/palAccent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/common_loading"
+            android:textColor="?attr/palTextTertiary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Error -->
+    <LinearLayout
+        android:id="@+id/groupStateError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvStateErrorMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="?attr/palTextSecondary"
+            android:textSize="14sp"
+            tools:text="网络连接失败，请检查网络后重试" />
+
+        <TextView
+            android:id="@+id/tvStateErrorDetail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxWidth="320dp"
+            android:textColor="?attr/palTextTertiary"
+            android:textSize="11sp"
+            tools:text="详细信息: network(-1): Unable to resolve host" />
+
+        <TextView
+            android:id="@+id/btnStateRetry"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_pill_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:text="@string/common_retry"
+            android:textColor="?attr/palAccent"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Empty -->
+    <TextView
+        android:id="@+id/tvStateEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="—"
+        android:textColor="?attr/palTextTertiary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

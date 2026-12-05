@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/palMuted">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="?attr/palCard" />
+            <stroke
+                android:width="0.75dp"
+                android:color="?attr/palCardBorder" />
+        </shape>
+    </item>
+</ripple>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.playhm.android.core.designsystem.view.SkinDecorBackgroundView
+        android:id="@+id/skinDecorAuth"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/layoutAuthRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/toolbar_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageButton
+                android:id="@+id/btnAuthBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_circle_glass_button"
+                android:contentDescription="@string/nav_back"
+                android:padding="8dp"
+                android:src="@drawable/ic_back"
+                app:tint="?attr/palTextPrimary" />
+
+            <TextView
+                android:id="@+id/tvAuthHeaderTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_weight="1"
+                android:textColor="?attr/palTextPrimary"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                tools:text="@string/auth_login" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="28dp"
+                android:paddingBottom="32dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_card_lg"
+                    android:maxWidth="420dp"
+                    android:orientation="vertical"
+                    android:padding="24dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name"
+                        android:textColor="?attr/palAccent"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAuthSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="?attr/palTextSecondary"
+                        android:textSize="13sp"
+                        tools:text="@string/auth_login" />
+
+                    <EditText
+                        android:id="@+id/etUsername"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="20dp"
+                        android:autofillHints="username"
+                        android:background="@drawable/bg_glass_input"
+                        android:hint="@string/auth_username_placeholder"
+                        android:imeOptions="actionNext"
+                        android:inputType="textNoSuggestions"
+                        android:paddingHorizontal="14dp"
+                        android:singleLine="true"
+                        android:textColor="?attr/palTextPrimary"
+                        android:textColorHint="?attr/palTextTertiary"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/etPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:autofillHints="password"
+                        android:background="@drawable/bg_glass_input"
+                        android:hint="@string/auth_password_placeholder"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPassword"
+                        android:paddingHorizontal="14dp"
+                        android:singleLine="true"
+                        android:textColor="?attr/palTextPrimary"
+                        android:textColorHint="?attr/palTextTertiary"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/etConfirmPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:autofillHints="password"
+                        android:background="@drawable/bg_glass_input"
+                        android:hint="@string/auth_confirm_password_placeholder"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPassword"
+                        android:paddingHorizontal="14dp"
+                        android:singleLine="true"
+                        android:textColor="?attr/palTextPrimary"
+                        android:textColorHint="?attr/palTextTertiary"
+                        android:textSize="14sp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvAuthError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textColor="?attr/palAccent"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        tools:text="用户名至少 3 个字符"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/btnAuthSubmit"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="20dp"
+                        android:background="@drawable/bg_accent_pill_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="@string/auth_login"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnAuthSwitchMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="16dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:text="@string/auth_switch_to_register"
+                        android:textColor="?attr/palAccent"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <include
+                    android:id="@+id/footerAuth"
+                    layout="@layout/view_page_footer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

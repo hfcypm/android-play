@@ -1,0 +1,72 @@
+plugins {
+    alias(libs.plugins.playhm.android.application)
+    alias(libs.plugins.playhm.hilt)
+}
+
+android {
+    namespace = "com.playhm.android"
+
+    defaultConfig {
+        applicationId = "com.playhm.android"
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
+}
+
+dependencies {
+    implementation(projects.core.common)
+    implementation(projects.core.model)
+    implementation(projects.core.datastore)
+    implementation(projects.core.database)
+    implementation(projects.core.network)
+    implementation(projects.core.reader)
+    implementation(projects.core.domain)
+    implementation(projects.core.data)
+    implementation(projects.core.designsystem)
+    implementation(projects.core.ui)
+
+    implementation(projects.feature.home)
+    implementation(projects.feature.project)
+    implementation(projects.feature.official)
+    implementation(projects.feature.system)
+    implementation(projects.feature.mine)
+    implementation(projects.feature.auth)
+    implementation(projects.feature.reader)
+    implementation(projects.feature.lab)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.window)
+    implementation(libs.google.material)
+    implementation(libs.coil)
+    implementation(libs.timber)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
