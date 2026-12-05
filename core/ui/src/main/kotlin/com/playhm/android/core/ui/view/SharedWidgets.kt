@@ -562,6 +562,8 @@ class PageStateController(
     private val binding: ViewPageStateBinding,
 ) {
     fun showLoading() {
+        val ctx = binding.root.context
+        binding.tvStateLoadingText.text = ctx.getString(DesignR.string.common_loading)
         binding.layoutPageStateRoot.isVisible = true
         binding.groupStateLoading.isVisible = true
         binding.groupStateError.isVisible = false
@@ -574,6 +576,7 @@ class PageStateController(
         binding.groupStateLoading.isVisible = false
         binding.groupStateError.isVisible = true
         binding.tvStateEmpty.isVisible = false
+        binding.btnStateRetry.text = ctx.getString(DesignR.string.common_retry)
         binding.tvStateErrorMessage.text = error.toFriendlyMessage(ctx)
         val detail = (error as? WanError)?.toString()
         binding.tvStateErrorDetail.isVisible = !detail.isNullOrBlank()

@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -525,6 +526,14 @@ class MineFragment : Fragment() {
     private val viewModel: MineViewModel by viewModels()
     private var renderedSkinKey: String? = null
 
+    private var pendingScrollYRestore: Int? = null
+
+    fun snapshotScrollPosition(): Int? = _binding?.scrollMineRoot?.scrollY
+
+    fun scheduleScrollPositionRestore(scrollY: Int) {
+        pendingScrollYRestore = scrollY
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -539,6 +548,14 @@ class MineFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupStaticControls()
+
+        val restoreY = pendingScrollYRestore
+        if (restoreY != null && restoreY > 0) {
+            pendingScrollYRestore = null
+            binding.scrollMineRoot.doOnLayout {
+                binding.scrollMineRoot.scrollTo(0, restoreY)
+            }
+        }
 
         viewLifecycleOwner.launchOnStarted {
             viewModel.uiState.collect { state ->
@@ -653,9 +670,7 @@ class MineFragment : Fragment() {
                 viewModel.setLanguageMode(mode) {
                     val hostNav = context?.findNavigator()
                     if (hostNav != null) {
-                        hostNav.performSmoothAppearanceChange {
-                            PlayHmThemeManager.applyLanguageMode(mode)
-                        }
+                        hostNav.applyLanguageInPlace(mode)
                     } else {
                         PlayHmThemeManager.applyLanguageMode(mode)
                     }

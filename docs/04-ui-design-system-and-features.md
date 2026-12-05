@@ -87,7 +87,7 @@
 2. **项目 (`:feature:project`)**：先拉取项目分类树默认选中首项，分页从 **第 1 页** 开始；内置两级错误重试逻辑——分类为空时重试分类接口，分类已存在仅列表失败时精准重试当前 `cid` 列表。
 3. **公众号 (`:feature:official`)**：展示技术公众号列表，切换作者时自动取消上一个未完成的列表请求 `Job` 防止数据串台。
 4. **体系 (`:feature:system`)**：主网格展示一级体系章节、子分类数量大字号角标及 `" · "` 拼接的子节预览；点击进入 `TreeDetailActivity`，内部维护 `perCidCache: MutableMap<Long, CachedSectionFeed>`，在子标签间来回切换无需重复请求网络。
-5. **我 (`:feature:mine`)**：集个人资料、积分趋势/明细/排行榜（互斥折叠面板，默认预览前 5 条支持展开与继续加载更多）、阅读活跃统计、收藏夹（支持按标题/作者/分类实时过滤搜索，取消收藏自动处理 `originId = -1` 兜底）、我的分享（校验非空标题与合法 `http/https` 链接）、本地浏览历史（自动去重上限 100 条）、7 套节日皮肤、中英双语与深浅色切换于一体。**无闪屏丝滑切换设计**：切换语言、深浅色或节日皮肤前，先确保 DataStore 落盘（杜绝新 Activity 读到旧值引发二次回滚闪屏），并通过 `MainActivity.performSmoothAppearanceChange` 截取当前屏幕帧叠加 `220ms` 渐隐过渡遮罩 + 禁用生硬系统窗口闪烁动画（`Animation.PlayHM.SeamlessWindow`），实现零黑白闪屏、零列表跳动的柔和过渡。
+5. **我 (`:feature:mine`)**：集个人资料、积分趋势/明细/排行榜（互斥折叠面板，默认预览前 5 条支持展开与继续加载更多）、阅读活跃统计、收藏夹（支持按标题/作者/分类实时过滤搜索，取消收藏自动处理 `originId = -1` 兜底）、我的分享（校验非空标题与合法 `http/https` 链接）、本地浏览历史（自动去重上限 100 条）、7 套节日皮肤、中英双语与深浅色切换于一体。**零黑屏原地语言切换与丝滑外观过渡**：`MainActivity` 声明 `android:configChanges="locale|layoutDirection"` 并实现 `applyLanguageInPlace`，在切换中文/英文/跟随系统时**绝不销毁重建 Activity 与底层 `Window` / `Surface`**（从物理渲染层彻底根除窗口重建带来的黑屏闪烁），在存活窗口内直接热刷新顶栏、底部胶囊栏及 Fragment 视图（同时保留 `ViewModel` 数据与滚动位置）并配合 `180ms` 帧淡出遮罩；深浅色与节日皮肤切换则先确保 DataStore 落盘，再通过 `performSmoothAppearanceChange` 帧快照渐变遮罩与无闪窗口样式平滑过渡。
 6. **认证 (`:feature:auth`)**：单页支持登录/注册模式切换，内置用户名 `>= 3` 位、密码 `>= 6` 位及二次密码一致性校验，若进入时检测到已登录自动提示并关闭。
 7. **阅读器 (`:feature:reader`)**：支持原生 AST 阅读模式与 WebView 模式一键互切，支持 `90% / 100% / 120%` 三档字号持久化调节（同时作用于原生排版 `textSize` 与 WebView `settings.textZoom`）。
 8. **实验室 (`:feature:lab`)**：单 Activity 内置状态栈管理 9 款实用交互微应用，其中计算器（`BigDecimal` 高精度引擎）与像素换算器（`px / vp / fp / lpx`）的核心算法独立抽离在 `LabEngines.kt` 中并配有专门的单元测试。

@@ -177,17 +177,38 @@ class PlayHmAppSmokeTest {
             }
         }
 
-        // Verify MineFragment language & theme segmented controls persist before applying and support crossfade
+        // Verify switching ZH <-> EN <-> SYSTEM updates UI strings in-place with ZERO Activity/Window recreation
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            var initialInstance: MainActivity? = null
             scenario.onActivity { activity ->
+                initialInstance = activity
                 val bottomNav = activity.findViewById<SpringBottomNavBar>(R.id.bottomNavMain)
                 bottomNav.selectTab(MainTab.MINE, animate = false, dispatch = true)
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
+                // Switch to English in-place
+                activity.applyLanguageInPlace(LanguageMode.EN)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(activity.findViewById<TextView>(R.id.tvMainHeaderTitle).text.toString())
+                    .isEqualTo("Me")
+
+                // Switch back to Chinese in-place (even when system locale is English!)
+                activity.applyLanguageInPlace(LanguageMode.ZH)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(activity.findViewById<TextView>(R.id.tvMainHeaderTitle).text.toString())
+                    .isEqualTo("我")
+            }
+
+            // Confirm MainActivity was NEVER destroyed/recreated across ZH <-> EN switches (zero black screen!)
+            scenario.onActivity { afterSwitch ->
+                assertThat(afterSwitch).isSameInstanceAs(initialInstance)
+            }
+
+            // Also verify smooth appearance snapshot path for ThemeMode / Skin recreate
+            scenario.onActivity { activity ->
                 activity.performSmoothAppearanceChange {
                     runBlocking {
                         settingsRepository.setThemeMode(ThemeMode.DARK)
-                        settingsRepository.setLanguageMode(LanguageMode.EN)
                     }
                 }
                 shadowOf(android.os.Looper.getMainLooper()).idle()

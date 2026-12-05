@@ -133,6 +133,13 @@ class SpringBottomNavBar @JvmOverloads constructor(
         onTabSelectedListener = listener
     }
 
+    fun refreshLocalizedLabels() {
+        specs.forEachIndexed { idx, spec ->
+            iconViews.getOrNull(idx)?.contentDescription = context.getString(spec.labelRes)
+            labelViews.getOrNull(idx)?.setText(spec.labelRes)
+        }
+    }
+
     fun selectTab(tab: MainTab, animate: Boolean = true, dispatch: Boolean = false) {
         val index = specs.indexOfFirst { it.tab == tab }.coerceAtLeast(0)
         val changed = index != selectedIndex

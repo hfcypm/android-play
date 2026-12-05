@@ -42,15 +42,44 @@ object PlayHmThemeManager {
     }
 
     fun applyLanguageMode(mode: LanguageMode) {
-        val targetLocales = if (mode == LanguageMode.SYSTEM || mode.languageTag.isEmpty()) {
-            LocaleListCompat.getEmptyLocaleList()
-        } else {
-            LocaleListCompat.forLanguageTags(mode.languageTag)
-        }
+        val targetLocales = localeListFor(mode)
         val currentLocales = AppCompatDelegate.getApplicationLocales()
         if (currentLocales.toLanguageTags() != targetLocales.toLanguageTags()) {
             AppCompatDelegate.setApplicationLocales(targetLocales)
         }
+    }
+
+    /**
+     * Ensures the given [context] (and `applicationContext`) `Resources.configuration` immediately
+     * reflects [mode] even when the host Activity handles `android:configChanges="locale|layoutDirection"`
+     * without Activity recreation (including on Android < 13 and Robolectric).
+     */
+    @Suppress("DEPRECATION")
+    fun syncContextResourcesLocale(context: Context, mode: LanguageMode) {
+        val locale = resolveEffectiveLocale(mode)
+        java.util.Locale.setDefault(locale)
+        listOfNotNull(context, context.applicationContext).distinct().forEach { target ->
+            val res = target.resources
+            val config = Configuration(res.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            res.updateConfiguration(config, res.displayMetrics)
+        }
+    }
+
+    fun localeListFor(mode: LanguageMode): LocaleListCompat =
+        if (mode == LanguageMode.SYSTEM || mode.languageTag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(mode.languageTag)
+        }
+
+    private fun resolveEffectiveLocale(mode: LanguageMode): java.util.Locale {
+        if (mode != LanguageMode.SYSTEM && mode.languageTag.isNotEmpty()) {
+            return java.util.Locale.forLanguageTag(mode.languageTag)
+        }
+        val sysList = android.content.res.Resources.getSystem().configuration.locales
+        return if (!sysList.isEmpty) sysList[0] else java.util.Locale.getDefault()
     }
 
     fun isDarkTheme(context: Context): Boolean {

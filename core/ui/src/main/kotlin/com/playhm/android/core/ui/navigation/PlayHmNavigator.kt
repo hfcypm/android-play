@@ -16,12 +16,18 @@ interface PlayHmNavigator {
 
     /**
      * Captures the current window frame as an overlay in the host Activity before an explicit
-     * configuration/theme/skin change (`setDefaultNightMode`, `setApplicationLocales`, `recreate`)
-     * so the transition crossfades smoothly with zero black/white flash or scroll jump.
+     * configuration/theme/skin change (`setDefaultNightMode`, `recreate`) so the transition
+     * crossfades smoothly with zero black/white flash or scroll jump.
      */
     fun performSmoothAppearanceChange(action: () -> Unit) {
         action()
     }
+
+    /**
+     * Switches UI language in-place inside the live Activity window (`configChanges="locale|layoutDirection"`)
+     * without destroying or recreating the OS Window/Surface, eliminating any black-screen flash.
+     */
+    fun applyLanguageInPlace(mode: com.playhm.android.core.model.LanguageMode) = Unit
 }
 
 tailrec fun Context.findNavigator(): PlayHmNavigator? = when (this) {
