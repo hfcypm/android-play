@@ -48,14 +48,14 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
         val initialSettings = runBlocking { settingsRepository.userSettings.first() }
         appliedSkin = initialSettings.skin
         PlayHmThemeManager.applyThemeMode(initialSettings.themeMode)
         PlayHmThemeManager.applyLanguageMode(initialSettings.languageMode)
         theme.applyStyle(PlayHmThemeManager.skinOverlayResId(appliedSkin), true)
-
-        enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)

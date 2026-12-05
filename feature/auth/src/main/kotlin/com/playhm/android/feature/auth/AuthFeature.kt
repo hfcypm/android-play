@@ -145,10 +145,11 @@ class AuthActivity : AppCompatActivity() {
     private val viewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val settings = runBlocking { settingsRepository.userSettings.first() }
-        theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        val settings = runBlocking { settingsRepository.userSettings.first() }
+        theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
 
         binding = ActivityAuthBinding.inflate(layoutInflater)
         setContentView(binding.root)

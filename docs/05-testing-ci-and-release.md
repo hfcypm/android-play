@@ -57,6 +57,8 @@
   ./gradlew :app:connectedDebugAndroidTest
   ```
 
+- **真机冷启动依赖注入时序缺陷拦截案例**：在首次引入 `PlayHmAppSmokeTest` 时，自动化冒烟测试当场拦截到全部 5 个 `@AndroidEntryPoint` Activity 在 `super.onCreate()` 之前访问 `@Inject lateinit var settingsRepository` 导致的 `UninitializedPropertyAccessException`（Hilt 注入钩子绑定在 `super.onCreate()` 内）！调整为 `super.onCreate()` 后再读取皮肤并应用 `theme.applyStyle(...)` 后彻底根治。
+
 ---
 
 ## 3. 全工程自动化测试清单速查（共 14 套测试类）
