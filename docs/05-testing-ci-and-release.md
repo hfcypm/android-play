@@ -57,7 +57,9 @@
   ./gradlew :app:connectedDebugAndroidTest
   ```
 
-- **真机冷启动依赖注入时序缺陷拦截案例**：在首次引入 `PlayHmAppSmokeTest` 时，自动化冒烟测试当场拦截到全部 5 个 `@AndroidEntryPoint` Activity 在 `super.onCreate()` 之前访问 `@Inject lateinit var settingsRepository` 导致的 `UninitializedPropertyAccessException`（Hilt 注入钩子绑定在 `super.onCreate()` 内）！调整为 `super.onCreate()` 后再读取皮肤并应用 `theme.applyStyle(...)` 后彻底根治。
+- **真机冷启动依赖注入与 `ViewPager2` 崩溃拦截案例**：在首次引入 `PlayHmAppSmokeTest` 时，自动化冒烟测试连续捕获并修复了两处仅靠纯 ViewModel 测试无法暴露的真机启动崩溃：
+  1. 全部 5 个 `@AndroidEntryPoint` Activity 在 `super.onCreate()` 之前访问 `@Inject lateinit var settingsRepository` 导致的 `UninitializedPropertyAccessException`；
+  2. 首页轮播图 `item_banner_slide.xml` 根高度写成 `160dp` 而非 `match_parent`，触发 `ViewPager2` 严格的 `IllegalStateException: Pages must fill the whole ViewPager2 (use match_parent)`！
 
 ---
 
