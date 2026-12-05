@@ -55,7 +55,8 @@
 
 1. **`SpringBottomNavBar`（悬浮液态玻璃底部导航栏）**
    - 采用圆角胶囊外框（`bg_bottom_bar.xml`）+ 内部滑动激活胶囊 `activePill`。
-   - 切换 Tab 时，滑块位置不走生硬的线性补间，而是通过 `androidx.dynamicanimation.animation.SpringAnimation`（刚度 `stiffness = 430f`，阻尼比 `dampingRatio = 0.76f`）产生自然的物理回弹过渡，同时激活图标伴有 `1.08x` 微缩放反馈。
+   - **像素级居中对齐机制**：每个子项使用全宽居中 `TextView`（`match_parent + Gravity.CENTER + includeFontPadding = false`）配合统一 `24x24` 视口上下留白（`y = 3..21`）的 `22dp` 矢量图标，确保 1 字（“我”）、2 字（“博文/项目/体系”）、3 字（“公众号”）标签与上方图标严格同轴且基线平齐；并在 `onLayout` 阶段直接读取目标槽位真实的 `cell.left` 与 `cell.width` 定位胶囊，彻底消除整除截断带来的右侧累积像素偏移。
+   - 切换 Tab 时，滑块位置不走生硬的线性补间，而是通过 `androidx.dynamicanimation.animation.SpringAnimation`（刚度 `stiffness = 430f`，阻尼比 `dampingRatio = 0.76f`）产生自然的物理回弹过渡，同时激活图标伴有 `1.06x` 微缩放反馈。
 2. **`SegmentedTabsView`（弹簧分段控制器）**
    - 用于“我”页面的“收藏 / 分享 / 历史”切换、语言/深浅色切换以及实验室工具栏，同样内置 `SpringForce` 胶囊指示器。
 3. **`BannerCarouselView`（首页 3 秒自动轮播图）**

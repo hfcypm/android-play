@@ -90,7 +90,33 @@ class PlayHmAppSmokeTest {
                 assertThat(navRail).isNull()
                 assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(DesignR.string.tab_home))
 
-                // Cycle through all 5 primary tabs and verify Fragment attach + header title update
+                // Verify strict icon <-> label horizontal center alignment and equal vertical baselines across all 5 tabs
+                val activePill = bottomNav.getChildAt(0)
+                val tabsRow = bottomNav.getChildAt(1) as android.widget.LinearLayout
+                assertThat(tabsRow.childCount).isEqualTo(5)
+                var baselineIconTop: Int? = null
+                var baselineLabelTop: Int? = null
+                for (i in 0 until tabsRow.childCount) {
+                    val cell = tabsRow.getChildAt(i) as android.widget.LinearLayout
+                    val icon = cell.getChildAt(0) as android.widget.ImageView
+                    val label = cell.getChildAt(1) as TextView
+                    val iconCenterX = (icon.left + icon.right) / 2f
+                    val labelCenterX = (label.left + label.right) / 2f
+                    val cellCenterX = cell.width / 2f
+                    assertThat(kotlin.math.abs(iconCenterX - labelCenterX)).isAtMost(1f)
+                    assertThat(kotlin.math.abs(iconCenterX - cellCenterX)).isAtMost(1f)
+                    assertThat(label.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK)
+                        .isEqualTo(android.view.Gravity.CENTER_HORIZONTAL)
+                    if (baselineIconTop == null) {
+                        baselineIconTop = icon.top
+                        baselineLabelTop = label.top
+                    } else {
+                        assertThat(icon.top).isEqualTo(baselineIconTop)
+                        assertThat(label.top).isEqualTo(baselineLabelTop)
+                    }
+                }
+
+                // Cycle through all 5 primary tabs and verify Fragment attach + header title + exact pill alignment
                 val tabExpectations = listOf(
                     MainTab.PROJECT to DesignR.string.tab_project,
                     MainTab.OFFICIAL to DesignR.string.tab_official,
@@ -104,6 +130,10 @@ class PlayHmAppSmokeTest {
                     shadowOf(android.os.Looper.getMainLooper()).idle()
 
                     assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(expectedTitleRes))
+                    val targetCell = tabsRow.getChildAt(MainTab.entries.indexOf(tab))
+                    assertThat(activePill.translationX).isWithin(0.5f).of(targetCell.left.toFloat())
+                    assertThat(activePill.width).isEqualTo(targetCell.width)
+
                     val attached = activity.supportFragmentManager.findFragmentByTag(tab.route)
                     assertThat(attached).isNotNull()
                     assertThat(attached!!.isHidden).isFalse()
