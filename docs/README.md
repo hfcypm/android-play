@@ -1,0 +1,31 @@
+# PlayHM Android 技术文档导航 (`docs/`)
+
+欢迎阅读 `android-play`（PlayHM Android 客户端）的工程架构与配置说明文档。本项目采用 **纯原生 Kotlin + XML 视图体系（ViewBinding + 自定义 View + Material 3）**，以 **20 个 Gradle 模块** 的 Clean Architecture + UDF（单向数据流）架构实现，与 [`next-play-hm`](https://github.com/hfcypm/next-play-hm) 保持 1:1 的功能、视觉、数据语义与安全基线对齐。
+
+为了方便不同背景的开发者**由浅入深、循序渐进**地掌握整个工程，文档按阅读顺序拆分为以下 5 个专题章节：
+
+---
+
+## 推荐阅读路线（循序渐进）
+
+| 阅读顺序 | 文档文件 | 核心主题 | 适合了解的问题 |
+| :---: | :--- | :--- | :--- |
+| **第 1 步** | [`01-getting-started-and-build-config.md`](./01-getting-started-and-build-config.md) | **环境准备与构建配置详解** | JDK / SDK 版本要求、`settings.gradle.kts` 仓库隔离、`gradle.properties` 性能开关、`libs.versions.toml` 版本目录，以及 `build-logic` 7 个复合约定插件如何消除重复配置。 |
+| **第 2 步** | [`02-architecture-and-modularization.md`](./02-architecture-and-modularization.md) | **整体分层架构与 20 模块依赖图** | App / Feature / Domain / Data / Core 五层职责划分、20 个模块的完整清单与依赖规则、Hilt 依赖注入装配图、UDF 单向数据流（`StateFlow` + `Channel`）以及零耦合跨模块导航 `PlayHmNavigator`。 |
+| **第 3 步** | [`03-data-network-cache-and-security.md`](./03-data-network-cache-and-security.md) | **数据层、网络会话、SWR 缓存与安全体系** | `WanHttpClient` 超时与重试预算、Cookie 会话隔离与 RFC 合并算法、Room 公共接口 SWR 离线回退缓存、7 道门禁防 SSRF 阅读器清洗引擎（`ReaderSanitizer`）与 `network_security_config.xml`。 |
+| **第 4 步** | [`04-ui-design-system-and-features.md`](./04-ui-design-system-and-features.md) | **Liquid-Glass 视觉系统、节日皮肤与业务模块** | XML + ViewBinding 视图工程规范、18 个 `pal*` 语义主题属性、7 套节日皮肤（Canvas 粒子背景 + 明暗双色盘）、物理弹簧导航栏（`SpringBottomNavBar`）、平板自适应布局（`sw600dp` / `840dp`）以及 8 大业务模块实现细节。 |
+| **第 5 步** | [`05-testing-ci-and-release.md`](./05-testing-ci-and-release.md) | **单元测试体系、Android Lint、CI 与发布加固** | `:core:testing` 测试替身设计、11 套纯 JVM 单元测试覆盖清单、Android Lint 规则配置、R8 / ProGuard 混淆保护规则以及 GitHub Actions 自动化流水线（`ci.yml`）。 |
+
+---
+
+## 快速索引：我想直接找某个功能的源码位置？
+
+- **应用入口 & 底部栏/侧边栏壳层**：`app/src/main/kotlin/com/playhm/android/MainActivity.kt`
+- **构建约定插件（Convention Plugins）**：`build-logic/convention/src/main/kotlin/`
+- **依赖版本单一数据源**：`gradle/libs.versions.toml`
+- **18 个语义颜色 Token & 7 套皮肤样式**：`core/designsystem/src/main/res/values/attrs.xml`、`colors.xml`、`themes.xml`、`values-night/themes.xml`
+- **全屏节日粒子背景 & 弹簧胶囊导航栏**：`core/designsystem/src/main/kotlin/com/playhm/android/core/designsystem/view/`
+- **WanAndroid 网络客户端 & Cookie 合并器**：`core/network/src/main/kotlin/com/playhm/android/core/network/`
+- **防 SSRF 正文抓取 & Jsoup AST 净化器**：`core/reader/src/main/kotlin/com/playhm/android/core/reader/`
+- **Room 数据库 & SWR 离线缓存协调器**：`core/database/` 与 `core/data/src/main/kotlin/com/playhm/android/core/data/cache/PublicCacheCoordinator.kt`
+- **5 大主 Tab + 登录 + 阅读器 + 9 合 1 实验室**：`feature/{home,project,official,system,mine,auth,reader,lab}/`

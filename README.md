@@ -4,6 +4,18 @@ Production-grade **Kotlin + XML (Android Views & ViewBinding)** native Android c
 
 ---
 
+## Architecture & Configuration Documentation (`docs/`)
+
+For a progressive, step-by-step Chinese technical guide covering project configuration, multi-module architecture, network/cache/security internals, Liquid-Glass UI, and CI/testing, see [`docs/README.md`](./docs/README.md):
+
+1. [`docs/01-getting-started-and-build-config.md`](./docs/01-getting-started-and-build-config.md) — 环境准备、Gradle 调优、Version Catalog 与 `build-logic` 7 大约定插件详解
+2. [`docs/02-architecture-and-modularization.md`](./docs/02-architecture-and-modularization.md) — Clean Architecture 五层职责、20 模块依赖图、Hilt 装配与零耦合导航
+3. [`docs/03-data-network-cache-and-security.md`](./docs/03-data-network-cache-and-security.md) — 网络分级超时重试、Cookie 会话隔离、Room SWR 缓存与 7 道防 SSRF 阅读器门禁
+4. [`docs/04-ui-design-system-and-features.md`](./docs/04-ui-design-system-and-features.md) — Liquid-Glass 语义属性、7 套节日皮肤粒子引擎、弹簧导航与业务模块实现
+5. [`docs/05-testing-ci-and-release.md`](./docs/05-testing-ci-and-release.md) — 纯 JVM 单元测试矩阵、Android Lint、R8 混淆与 GitHub Actions 流水线
+
+---
+
 ## Key Capabilities (1:1 Feature Parity)
 
 1. **Adaptive Liquid-Glass Shell & Navigation**
