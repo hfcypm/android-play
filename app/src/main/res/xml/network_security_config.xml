@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Strict HTTPS default; allow cleartext only on rare legacy article image/blog CDNs when opened in WebView fallback -->
-    <base-config cleartextTrafficPermitted="false">
+    <!-- Allow cleartext on legacy HTTP tech blog images & WebView article links -->
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- Enforce strict HTTPS-only on WanAndroid API & httpbin endpoints -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">wanandroid.com</domain>
         <domain includeSubdomains="true">httpbin.org</domain>

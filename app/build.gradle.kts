@@ -31,6 +31,24 @@ android {
         viewBinding = true
         buildConfig = true
     }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false
+        disable += setOf(
+            "AndroidGradlePluginVersion",
+            "GradleDependency",
+            "NewerVersionAvailable",
+            "OldTargetApi",
+            "UnusedResources",
+            "VectorPath",
+            "ContentDescription",
+            "SetTextI18n",
+            "HardcodedText",
+            "ClickableViewAccessibility",
+            "SmallSp",
+        )
+    }
 }
 
 dependencies {

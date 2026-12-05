@@ -34,6 +34,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Clean SSRF-guarded Reader Mode / WebView fallback (cleartext legacy blogs allowed) -->
         <activity
             android:name="com.playhm.android.feature.reader.WebDetailActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

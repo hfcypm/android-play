@@ -78,8 +78,8 @@ android-play/
 
 ### Common Gradle Commands
 ```bash
-# Run all JVM unit tests across modules
-./gradlew testDebugUnitTest
+# Run all JVM unit tests across Android & pure-Kotlin modules
+./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test
 
 # Run Android Lint checks
 ./gradlew :app:lintDebug

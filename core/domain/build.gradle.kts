@@ -1,15 +1,10 @@
 plugins {
-    alias(libs.plugins.playhm.android.library)
-}
-
-android {
-    namespace = "com.playhm.android.core.domain"
+    alias(libs.plugins.playhm.jvm.library)
 }
 
 dependencies {
     api(projects.core.common)
     api(projects.core.model)
-    api(projects.core.reader)
     implementation(libs.javax.inject)
-    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.core)
 }

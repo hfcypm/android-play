@@ -18,7 +18,11 @@ class AndroidRoomConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<RoomExtension> {
-                schemaDirectory("$projectDir/schemas")
+                val schemasDir = file("schemas")
+                if (!schemasDir.exists()) {
+                    schemasDir.mkdirs()
+                }
+                schemaDirectory(schemasDir.absolutePath)
             }
 
             dependencies {

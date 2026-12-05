@@ -1,4 +1,4 @@
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.playhm.android.buildlogic.AndroidBuildConfig
 import com.playhm.android.buildlogic.configureKotlinAndroid
 import com.playhm.android.buildlogic.libs
@@ -16,15 +16,16 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
             extensions.configure<LibraryExtension> {
                 configureKotlinAndroid(this)
-                defaultConfig.targetSdk = AndroidBuildConfig.TARGET_SDK
+                testOptions.targetSdk = AndroidBuildConfig.TARGET_SDK
+                lint.targetSdk = AndroidBuildConfig.TARGET_SDK
                 defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-                defaultConfig.consumerProguardFiles("consumer-rules.pro")
-                testOptions {
-                    animationsDisabled = true
-                    unitTests {
-                        isIncludeAndroidResources = true
-                        isReturnDefaultValues = true
-                    }
+                if (file("consumer-rules.pro").exists()) {
+                    defaultConfig.consumerProguardFiles("consumer-rules.pro")
+                }
+                testOptions.animationsDisabled = true
+                testOptions.unitTests {
+                    isIncludeAndroidResources = true
+                    isReturnDefaultValues = true
                 }
             }
 

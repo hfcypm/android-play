@@ -1097,7 +1097,7 @@ class MineFragment : Fragment() {
 
                 val (skin, nameRes, descRes) = rowChunk[colIdx]
                 val palette = PlayHmThemeManager.previewPalette(ctx, skin)
-                val isSelected = skin == selectedSkin
+                val activeSkin = skin == selectedSkin
 
                 val card = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
@@ -1111,13 +1111,13 @@ class MineFragment : Fragment() {
                         cornerRadius = dp(16).toFloat()
                         setColor(PlayHmThemeManager.resolveAttrColor(ctx, DesignR.attr.palCard))
                         setStroke(
-                            if (isSelected) dp(2) else dp(1),
-                            if (isSelected) currentAccent else currentCardBorder,
+                            if (activeSkin) dp(2) else dp(1),
+                            if (activeSkin) currentAccent else currentCardBorder,
                         )
                     }
                     isClickable = true
                     isFocusable = true
-                    isSelected = isSelected
+                    this.isSelected = activeSkin
                     setOnClickListener { viewModel.setSkin(skin) }
                 }
 
@@ -1139,12 +1139,12 @@ class MineFragment : Fragment() {
                         text = getString(nameRes)
                         textSize = 13f
                         maxLines = 1
-                        paint.isFakeBoldText = isSelected
-                        setTextColor(if (isSelected) currentPrimary else currentSecondary)
+                        paint.isFakeBoldText = activeSkin
+                        setTextColor(if (activeSkin) currentPrimary else currentSecondary)
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     },
                 )
-                if (isSelected) {
+                if (activeSkin) {
                     titleRow.addView(
                         TextView(ctx).apply {
                             text = "✓"

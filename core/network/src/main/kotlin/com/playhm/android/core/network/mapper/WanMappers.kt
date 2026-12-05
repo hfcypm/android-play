@@ -25,7 +25,7 @@ import com.playhm.android.core.network.dto.WxChapterDto
 
 /**
  * DTO -> Domain model mappers
- * (1:1 parity with `next-play-hm/src/lib/wan/mappers/*.ts`).
+ * (1:1 parity with `next-play-hm/src/lib/wan/mappers/`).
  */
 object WanHtmlTextCleaner {
     private val htmlTagRegex = Regex("<[^>]+>")

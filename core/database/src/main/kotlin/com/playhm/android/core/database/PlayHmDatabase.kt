@@ -21,7 +21,7 @@ import javax.inject.Singleton
         ApiCacheEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class PlayHmDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao

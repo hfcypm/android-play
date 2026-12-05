@@ -11,5 +11,6 @@ dependencies {
     api(projects.core.model)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    api(libs.androidx.dynamicanimation)
     implementation(libs.google.material)
 }

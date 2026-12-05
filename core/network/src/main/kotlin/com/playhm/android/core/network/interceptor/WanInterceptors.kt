@@ -64,8 +64,8 @@ class RequestTraceInterceptor @Inject constructor() : Interceptor {
  * WanAndroid Cookie Session Interceptor
  * (1:1 parity with HarmonyOS `CookieInterceptor` & `next-play-hm` `/api/wan` session bridge).
  *
- * - Attaches stored cookie jar ONLY on session-scoped paths (`/user/*`, `/lg/*`) so public
- *   endpoints (`/article/*`, `/banner/*`, `/coin/rank/*`, `/tree/*`, etc.) stay session-free.
+ * - Attaches stored cookie jar ONLY on session-scoped paths (`/user/...`, `/lg/...`) so public
+ *   endpoints (`/article/...`, `/banner/...`, `/coin/rank/...`, `/tree/...`, etc.) stay session-free.
  * - Merges `Set-Cookie` headers atomically under a [Mutex], supporting empty-value deletion on logout.
  * - Never logs raw cookie values.
  */

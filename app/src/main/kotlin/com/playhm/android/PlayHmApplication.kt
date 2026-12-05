@@ -3,6 +3,7 @@ package com.playhm.android
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.playhm.android.core.network.di.WanApiOkHttp
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
 import dagger.hilt.android.HiltAndroidApp
@@ -15,6 +16,7 @@ import javax.inject.Inject
 class PlayHmApplication : Application(), ImageLoaderFactory {
 
     @Inject
+    @WanApiOkHttp
     lateinit var okHttpClient: OkHttpClient
 
     override fun onCreate() {
