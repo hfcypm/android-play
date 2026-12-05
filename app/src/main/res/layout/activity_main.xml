@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutAppRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Layer 0: Ambient 3-stop gradient + Holiday Skin Ornaments & Particles -->
+    <com.playhm.android.core.designsystem.view.SkinDecorBackgroundView
+        android:id="@+id/skinDecorMain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Layer 1: Content column -->
+    <LinearLayout
+        android:id="@+id/layoutMainColumn"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Top frosted page title bar -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:paddingHorizontal="@dimen/page_padding_horizontal">
+
+            <TextView
+                android:id="@+id/tvMainHeaderTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:text="@string/tab_home"
+                android:textColor="?attr/palTextPrimary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/containerMainFragments"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Layer 2: Floating Liquid-Glass Spring Bottom Bar -->
+    <com.playhm.android.core.designsystem.view.SpringBottomNavBar
+        android:id="@+id/bottomNavMain"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bottom_bar_height"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp" />
+</FrameLayout>

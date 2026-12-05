@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base Light Theme (Classic Default) -->
+    <style name="Theme.PlayHM" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:navigationBarColor">@color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+        <!-- PlayHM Semantic Tokens -->
+        <item name="palBgTop">@color/pal_classic_light_bg_top</item>
+        <item name="palBgMid">@color/pal_classic_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_classic_light_bg_bottom</item>
+        <item name="palCard">@color/pal_classic_light_card</item>
+        <item name="palCardBorder">@color/pal_classic_light_card_border</item>
+        <item name="palCardShadow">@color/pal_classic_light_card_shadow</item>
+        <item name="palTextPrimary">@color/pal_classic_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_classic_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_classic_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_classic_light_accent</item>
+        <item name="palIdle">@color/pal_classic_light_idle</item>
+        <item name="palPill">@color/pal_classic_light_pill</item>
+        <item name="palPillShadow">@color/pal_classic_light_pill_shadow</item>
+        <item name="palBar">@color/pal_classic_light_bar</item>
+        <item name="palBarBorder">@color/pal_classic_light_bar_border</item>
+        <item name="palBarShadow">@color/pal_classic_light_bar_shadow</item>
+        <item name="palMuted">@color/pal_classic_light_muted</item>
+        <item name="palInput">@color/pal_classic_light_input</item>
+        <item name="palPopover">@color/pal_classic_light_popover</item>
+
+        <!-- Material 3 Semantic Bridge -->
+        <item name="colorPrimary">?attr/palAccent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">?attr/palBgMid</item>
+        <item name="colorOnSurface">?attr/palTextPrimary</item>
+        <item name="colorSurfaceVariant">?attr/palCard</item>
+        <item name="colorOnSurfaceVariant">?attr/palTextSecondary</item>
+        <item name="android:windowBackground">?attr/palBgMid</item>
+    </style>
+
+    <!-- Holiday Skin Overlays (Light) -->
+    <style name="ThemeOverlay.PlayHM.Skin.None" parent="" />
+
+    <style name="ThemeOverlay.PlayHM.Skin.SpringFestival" parent="">
+        <item name="palBgTop">@color/pal_spring_light_bg_top</item>
+        <item name="palBgMid">@color/pal_spring_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_spring_light_bg_bottom</item>
+        <item name="palCard">@color/pal_spring_light_card</item>
+        <item name="palCardBorder">@color/pal_spring_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_spring_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_spring_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_spring_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_spring_light_accent</item>
+        <item name="palIdle">@color/pal_spring_light_idle</item>
+        <item name="palPill">@color/pal_spring_light_pill</item>
+        <item name="palBar">@color/pal_spring_light_bar</item>
+        <item name="palBarBorder">@color/pal_spring_light_bar_border</item>
+        <item name="palMuted">@color/pal_spring_light_muted</item>
+        <item name="palPopover">@color/pal_spring_light_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Christmas" parent="">
+        <item name="palBgTop">@color/pal_xmas_light_bg_top</item>
+        <item name="palBgMid">@color/pal_xmas_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_xmas_light_bg_bottom</item>
+        <item name="palCard">@color/pal_xmas_light_card</item>
+        <item name="palCardBorder">@color/pal_xmas_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_xmas_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_xmas_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_xmas_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_xmas_light_accent</item>
+        <item name="palIdle">@color/pal_xmas_light_idle</item>
+        <item name="palPill">@color/pal_xmas_light_pill</item>
+        <item name="palBar">@color/pal_xmas_light_bar</item>
+        <item name="palBarBorder">@color/pal_xmas_light_bar_border</item>
+        <item name="palMuted">@color/pal_xmas_light_muted</item>
+        <item name="palPopover">@color/pal_xmas_light_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Halloween" parent="">
+        <item name="palBgTop">@color/pal_halloween_light_bg_top</item>
+        <item name="palBgMid">@color/pal_halloween_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_halloween_light_bg_bottom</item>
+        <item name="palCard">@color/pal_halloween_light_card</item>
+        <item name="palCardBorder">@color/pal_halloween_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_halloween_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_halloween_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_halloween_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_halloween_light_accent</item>
+        <item name="palIdle">@color/pal_halloween_light_idle</item>
+        <item name="palPill">@color/pal_halloween_light_pill</item>
+        <item name="palBar">@color/pal_halloween_light_bar</item>
+        <item name="palBarBorder">@color/pal_halloween_light_bar_border</item>
+        <item name="palMuted">@color/pal_halloween_light_muted</item>
+        <item name="palPopover">@color/pal_halloween_light_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.MidAutumn" parent="">
+        <item name="palBgTop">@color/pal_midautumn_light_bg_top</item>
+        <item name="palBgMid">@color/pal_midautumn_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_midautumn_light_bg_bottom</item>
+        <item name="palCard">@color/pal_midautumn_light_card</item>
+        <item name="palCardBorder">@color/pal_midautumn_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_midautumn_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_midautumn_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_midautumn_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_midautumn_light_accent</item>
+        <item name="palIdle">@color/pal_midautumn_light_idle</item>
+        <item name="palPill">@color/pal_midautumn_light_pill</item>
+        <item name="palBar">@color/pal_midautumn_light_bar</item>
+        <item name="palBarBorder">@color/pal_midautumn_light_bar_border</item>
+        <item name="palMuted">@color/pal_midautumn_light_muted</item>
+        <item name="palPopover">@color/pal_midautumn_light_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Qixi" parent="">
+        <item name="palBgTop">@color/pal_qixi_light_bg_top</item>
+        <item name="palBgMid">@color/pal_qixi_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_qixi_light_bg_bottom</item>
+        <item name="palCard">@color/pal_qixi_light_card</item>
+        <item name="palCardBorder">@color/pal_qixi_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_qixi_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_qixi_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_qixi_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_qixi_light_accent</item>
+        <item name="palIdle">@color/pal_qixi_light_idle</item>
+        <item name="palPill">@color/pal_qixi_light_pill</item>
+        <item name="palBar">@color/pal_qixi_light_bar</item>
+        <item name="palBarBorder">@color/pal_qixi_light_bar_border</item>
+        <item name="palMuted">@color/pal_qixi_light_muted</item>
+        <item name="palPopover">@color/pal_qixi_light_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Duanwu" parent="">
+        <item name="palBgTop">@color/pal_duanwu_light_bg_top</item>
+        <item name="palBgMid">@color/pal_duanwu_light_bg_mid</item>
+        <item name="palBgBottom">@color/pal_duanwu_light_bg_bottom</item>
+        <item name="palCard">@color/pal_duanwu_light_card</item>
+        <item name="palCardBorder">@color/pal_duanwu_light_card_border</item>
+        <item name="palTextPrimary">@color/pal_duanwu_light_text_primary</item>
+        <item name="palTextSecondary">@color/pal_duanwu_light_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_duanwu_light_text_tertiary</item>
+        <item name="palAccent">@color/pal_duanwu_light_accent</item>
+        <item name="palIdle">@color/pal_duanwu_light_idle</item>
+        <item name="palPill">@color/pal_duanwu_light_pill</item>
+        <item name="palBar">@color/pal_duanwu_light_bar</item>
+        <item name="palBarBorder">@color/pal_duanwu_light_bar_border</item>
+        <item name="palMuted">@color/pal_duanwu_light_muted</item>
+        <item name="palPopover">@color/pal_duanwu_light_popover</item>
+    </style>
+</resources>

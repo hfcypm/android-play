@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base Dark Theme (Classic Default) -->
+    <style name="Theme.PlayHM" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:navigationBarColor">@color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <!-- PlayHM Semantic Tokens -->
+        <item name="palBgTop">@color/pal_classic_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_classic_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_classic_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_classic_dark_card</item>
+        <item name="palCardBorder">@color/pal_classic_dark_card_border</item>
+        <item name="palCardShadow">@color/pal_classic_dark_card_shadow</item>
+        <item name="palTextPrimary">@color/pal_classic_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_classic_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_classic_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_classic_dark_accent</item>
+        <item name="palIdle">@color/pal_classic_dark_idle</item>
+        <item name="palPill">@color/pal_classic_dark_pill</item>
+        <item name="palPillShadow">@color/pal_classic_dark_pill_shadow</item>
+        <item name="palBar">@color/pal_classic_dark_bar</item>
+        <item name="palBarBorder">@color/pal_classic_dark_bar_border</item>
+        <item name="palBarShadow">@color/pal_classic_dark_bar_shadow</item>
+        <item name="palMuted">@color/pal_classic_dark_muted</item>
+        <item name="palInput">@color/pal_classic_dark_input</item>
+        <item name="palPopover">@color/pal_classic_dark_popover</item>
+
+        <!-- Material 3 Semantic Bridge -->
+        <item name="colorPrimary">?attr/palAccent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">?attr/palBgMid</item>
+        <item name="colorOnSurface">?attr/palTextPrimary</item>
+        <item name="colorSurfaceVariant">?attr/palCard</item>
+        <item name="colorOnSurfaceVariant">?attr/palTextSecondary</item>
+        <item name="android:windowBackground">?attr/palBgMid</item>
+    </style>
+
+    <!-- Holiday Skin Overlays (Dark) -->
+    <style name="ThemeOverlay.PlayHM.Skin.None" parent="" />
+
+    <style name="ThemeOverlay.PlayHM.Skin.SpringFestival" parent="">
+        <item name="palBgTop">@color/pal_spring_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_spring_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_spring_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_spring_dark_card</item>
+        <item name="palCardBorder">@color/pal_spring_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_spring_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_spring_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_spring_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_spring_dark_accent</item>
+        <item name="palIdle">@color/pal_spring_dark_idle</item>
+        <item name="palPill">@color/pal_spring_dark_pill</item>
+        <item name="palBar">@color/pal_spring_dark_bar</item>
+        <item name="palBarBorder">@color/pal_spring_dark_bar_border</item>
+        <item name="palMuted">@color/pal_spring_dark_muted</item>
+        <item name="palPopover">@color/pal_spring_dark_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Christmas" parent="">
+        <item name="palBgTop">@color/pal_xmas_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_xmas_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_xmas_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_xmas_dark_card</item>
+        <item name="palCardBorder">@color/pal_xmas_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_xmas_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_xmas_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_xmas_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_xmas_dark_accent</item>
+        <item name="palIdle">@color/pal_xmas_dark_idle</item>
+        <item name="palPill">@color/pal_xmas_dark_pill</item>
+        <item name="palBar">@color/pal_xmas_dark_bar</item>
+        <item name="palBarBorder">@color/pal_xmas_dark_bar_border</item>
+        <item name="palMuted">@color/pal_xmas_dark_muted</item>
+        <item name="palPopover">@color/pal_xmas_dark_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Halloween" parent="">
+        <item name="palBgTop">@color/pal_halloween_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_halloween_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_halloween_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_halloween_dark_card</item>
+        <item name="palCardBorder">@color/pal_halloween_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_halloween_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_halloween_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_halloween_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_halloween_dark_accent</item>
+        <item name="palIdle">@color/pal_halloween_dark_idle</item>
+        <item name="palPill">@color/pal_halloween_dark_pill</item>
+        <item name="palBar">@color/pal_halloween_dark_bar</item>
+        <item name="palBarBorder">@color/pal_halloween_dark_bar_border</item>
+        <item name="palMuted">@color/pal_halloween_dark_muted</item>
+        <item name="palPopover">@color/pal_halloween_dark_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.MidAutumn" parent="">
+        <item name="palBgTop">@color/pal_midautumn_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_midautumn_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_midautumn_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_midautumn_dark_card</item>
+        <item name="palCardBorder">@color/pal_midautumn_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_midautumn_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_midautumn_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_midautumn_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_midautumn_dark_accent</item>
+        <item name="palIdle">@color/pal_midautumn_dark_idle</item>
+        <item name="palPill">@color/pal_midautumn_dark_pill</item>
+        <item name="palBar">@color/pal_midautumn_dark_bar</item>
+        <item name="palBarBorder">@color/pal_midautumn_dark_bar_border</item>
+        <item name="palMuted">@color/pal_midautumn_dark_muted</item>
+        <item name="palPopover">@color/pal_midautumn_dark_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Qixi" parent="">
+        <item name="palBgTop">@color/pal_qixi_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_qixi_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_qixi_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_qixi_dark_card</item>
+        <item name="palCardBorder">@color/pal_qixi_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_qixi_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_qixi_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_qixi_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_qixi_dark_accent</item>
+        <item name="palIdle">@color/pal_qixi_dark_idle</item>
+        <item name="palPill">@color/pal_qixi_dark_pill</item>
+        <item name="palBar">@color/pal_qixi_dark_bar</item>
+        <item name="palBarBorder">@color/pal_qixi_dark_bar_border</item>
+        <item name="palMuted">@color/pal_qixi_dark_muted</item>
+        <item name="palPopover">@color/pal_qixi_dark_popover</item>
+    </style>
+
+    <style name="ThemeOverlay.PlayHM.Skin.Duanwu" parent="">
+        <item name="palBgTop">@color/pal_duanwu_dark_bg_top</item>
+        <item name="palBgMid">@color/pal_duanwu_dark_bg_mid</item>
+        <item name="palBgBottom">@color/pal_duanwu_dark_bg_bottom</item>
+        <item name="palCard">@color/pal_duanwu_dark_card</item>
+        <item name="palCardBorder">@color/pal_duanwu_dark_card_border</item>
+        <item name="palTextPrimary">@color/pal_duanwu_dark_text_primary</item>
+        <item name="palTextSecondary">@color/pal_duanwu_dark_text_secondary</item>
+        <item name="palTextTertiary">@color/pal_duanwu_dark_text_tertiary</item>
+        <item name="palAccent">@color/pal_duanwu_dark_accent</item>
+        <item name="palIdle">@color/pal_duanwu_dark_idle</item>
+        <item name="palPill">@color/pal_duanwu_dark_pill</item>
+        <item name="palBar">@color/pal_duanwu_dark_bar</item>
+        <item name="palBarBorder">@color/pal_duanwu_dark_bar_border</item>
+        <item name="palMuted">@color/pal_duanwu_dark_muted</item>
+        <item name="palPopover">@color/pal_duanwu_dark_popover</item>
+    </style>
+</resources>

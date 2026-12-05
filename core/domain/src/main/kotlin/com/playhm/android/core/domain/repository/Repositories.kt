@@ -1,0 +1,123 @@
+package com.playhm.android.core.domain.repository
+
+import com.playhm.android.core.common.result.AppResult
+import com.playhm.android.core.model.AppSkin
+import com.playhm.android.core.model.Article
+import com.playhm.android.core.model.Banner
+import com.playhm.android.core.model.CoinRankEntry
+import com.playhm.android.core.model.CoinRecord
+import com.playhm.android.core.model.CollectArticle
+import com.playhm.android.core.model.HistoryEntry
+import com.playhm.android.core.model.LanguageMode
+import com.playhm.android.core.model.PageData
+import com.playhm.android.core.model.ProjectItem
+import com.playhm.android.core.model.ProjectTab
+import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.ThemeMode
+import com.playhm.android.core.model.TreeChapter
+import com.playhm.android.core.model.User
+import com.playhm.android.core.model.UserSettings
+import com.playhm.android.core.model.WxChapter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Clean Architecture Domain Repository contracts.
+ */
+
+interface HomeRepository {
+    suspend fun getBanners(forceRefresh: Boolean = false): AppResult<List<Banner>>
+    suspend fun getHomeArticles(page: Int, forceRefresh: Boolean = false): AppResult<PageData<Article>>
+}
+
+interface ProjectRepository {
+    suspend fun getProjectTabs(forceRefresh: Boolean = false): AppResult<List<ProjectTab>>
+    suspend fun getProjectArticles(
+        cid: Long,
+        page: Int,
+        forceRefresh: Boolean = false,
+    ): AppResult<PageData<ProjectItem>>
+}
+
+interface OfficialRepository {
+    suspend fun getWxChapters(forceRefresh: Boolean = false): AppResult<List<WxChapter>>
+    suspend fun getWxArticles(
+        chapterId: Long,
+        page: Int,
+        forceRefresh: Boolean = false,
+    ): AppResult<PageData<Article>>
+}
+
+interface SystemRepository {
+    suspend fun getTreeChapters(forceRefresh: Boolean = false): AppResult<List<TreeChapter>>
+    suspend fun getChapterById(chapterId: Long, forceRefresh: Boolean = false): AppResult<TreeChapter?>
+    suspend fun getTreeArticles(
+        cid: Long,
+        page: Int,
+        forceRefresh: Boolean = false,
+    ): AppResult<PageData<Article>>
+}
+
+sealed interface AuthSessionState {
+    data object Loading : AuthSessionState
+    data class Authenticated(val user: User) : AuthSessionState
+    data object Unauthenticated : AuthSessionState
+    data class Error(
+        val error: com.playhm.android.core.common.error.WanError,
+        val cachedUser: User? = null,
+    ) : AuthSessionState
+}
+
+interface AuthRepository {
+    val sessionState: StateFlow<AuthSessionState>
+    val hasSessionCookie: Flow<Boolean>
+
+    suspend fun refreshUserInfo(): AppResult<User?>
+    suspend fun login(username: String, password: String): AppResult<User>
+    suspend fun register(username: String, password: String, repassword: String): AppResult<User>
+    suspend fun logout(): AppResult<Unit>
+}
+
+interface MineRepository {
+    suspend fun getCoinRecords(page: Int): AppResult<PageData<CoinRecord>>
+    suspend fun getCoinRank(page: Int, forceRefresh: Boolean = false): AppResult<PageData<CoinRankEntry>>
+    suspend fun getCollectedArticles(page: Int): AppResult<PageData<CollectArticle>>
+    suspend fun collectArticle(articleId: Long): AppResult<Unit>
+    suspend fun uncollectFromFeed(articleId: Long): AppResult<Unit>
+    suspend fun uncollect(id: Long, originId: Long): AppResult<Unit>
+    suspend fun getMyShares(page: Int): AppResult<PageData<Article>>
+    suspend fun addShare(title: String, link: String): AppResult<Unit>
+    suspend fun deleteShare(id: Long): AppResult<Unit>
+}
+
+interface HistoryRepository {
+    val historyEntries: Flow<List<HistoryEntry>>
+    suspend fun recordVisit(link: String, title: String)
+    suspend fun removeVisit(link: String)
+    suspend fun clearAllVisits()
+}
+
+interface SettingsRepository {
+    val userSettings: Flow<UserSettings>
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setLanguageMode(mode: LanguageMode)
+    suspend fun setSkin(skin: AppSkin)
+    suspend fun setReaderFontRatio(ratio: ReaderFontRatio)
+}
+
+data class HttpBinRawEcho(
+    val status: Int,
+    val costMs: Long,
+    val body: String,
+)
+
+data class HttpBinTypedEcho(
+    val url: String,
+    val origin: String,
+)
+
+interface NetTestRepository {
+    suspend fun runGetRaw(): AppResult<HttpBinRawEcho>
+    suspend fun runGetTyped(): AppResult<HttpBinTypedEcho>
+    suspend fun runPostJson(name: String, framework: String): AppResult<HttpBinRawEcho>
+}

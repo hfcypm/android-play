@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1:1 English strings ported from next-play-hm/src/i18n/messages/en.ts -->
+    <string name="app_name">PlayHM</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Articles</string>
+    <string name="tab_project">Projects</string>
+    <string name="tab_official">Accounts</string>
+    <string name="tab_system">System</string>
+    <string name="tab_mine">Me</string>
+
+    <!-- Common -->
+    <string name="common_loading">Loading…</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_confirm">OK</string>
+    <string name="common_refresh">Refresh</string>
+    <string name="common_official_site">WanAndroid Website ↗</string>
+    <string name="common_study_only">© 2026 PlayHM · For learning purposes only</string>
+
+    <!-- List -->
+    <string name="list_no_more">— End of list —</string>
+
+    <!-- Home / Project / Official / System -->
+    <string name="home_load_failed">Failed to load</string>
+    <string name="project_load_tabs_failed">Failed to load categories</string>
+    <string name="official_title">Accounts</string>
+    <string name="system_title">System</string>
+    <string name="system_no_sections">No subsections under this chapter</string>
+
+    <!-- Mine -->
+    <string name="mine_title">Me</string>
+    <string name="mine_not_logged_in">Not signed in</string>
+    <string name="mine_login_hint">Sign in to sync your coins and favorites</string>
+    <string name="mine_go_login">Sign In</string>
+    <string name="mine_stat_coin">Coins</string>
+    <string name="mine_stat_level">Level</string>
+    <string name="mine_stat_rank">Rank</string>
+    <string name="mine_setting_language">Language</string>
+    <string name="mine_setting_theme">Theme</string>
+    <string name="mine_setting_lab">Lab (9 HarmonyOS Demos)</string>
+    <string name="mine_logout">Sign Out</string>
+    <string name="mine_logout_confirm">Sign out of this account?</string>
+
+    <!-- Mine Coin Overview -->
+    <string name="mine_coin_title">Coin Overview</string>
+    <string name="mine_coin_week_gain">Last 7 days %1$s</string>
+    <string name="mine_coin_week_empty">No coin changes in the last 7 days</string>
+    <string name="mine_coin_detail_expand">Show details</string>
+    <string name="mine_coin_detail_collapse">Hide details</string>
+    <string name="mine_coin_empty">No coin records yet</string>
+    <string name="mine_coin_unknown_reason">Coin change</string>
+    <string name="mine_load_more">Load more</string>
+
+    <!-- Mine Coin Leaderboard -->
+    <string name="mine_coin_rank_expand">Leaderboard</string>
+    <string name="mine_coin_rank_collapse">Hide leaderboard</string>
+    <string name="mine_coin_rank_empty">No ranking data</string>
+    <string name="mine_coin_rank_mine">My rank: %1$d</string>
+    <string name="mine_coin_rank_me">Me</string>
+    <string name="mine_coin_rank_daily_note">Coins and ranks update daily</string>
+
+    <!-- Mine Content Tabs -->
+    <string name="mine_tab_collect">Favorites</string>
+    <string name="mine_tab_shares">My Shares</string>
+    <string name="mine_tab_history">History</string>
+    <string name="mine_collect_empty">No favorites yet</string>
+    <string name="mine_shares_empty">Nothing shared yet</string>
+    <string name="mine_history_empty">No browsing history yet</string>
+    <string name="mine_article_total">%1$d articles</string>
+    <string name="mine_history_total">%1$d items</string>
+    <string name="mine_history_clear">Clear</string>
+    <string name="mine_history_clear_confirm">Clear all browsing history?</string>
+    <string name="mine_history_remove">Remove this item</string>
+    <string name="mine_sync_hint">Sign in to sync favorites, shares and coins</string>
+
+    <!-- Mine Collect & Share Management -->
+    <string name="mine_collect_filter_placeholder">Search loaded favorites</string>
+    <string name="mine_collect_filter_clear">Clear search</string>
+    <string name="mine_collect_filter_result">%1$d matches / %2$d loaded</string>
+    <string name="mine_collect_filter_empty">No matching favorites</string>
+    <string name="mine_uncollect">Remove from favorites</string>
+    <string name="mine_uncollect_confirm">Remove this article from favorites?</string>
+    <string name="mine_uncollect_success">Removed from favorites</string>
+    <string name="mine_share_add">Add share</string>
+    <string name="mine_share_add_title">Add a share</string>
+    <string name="mine_share_add_hint">Links from CSDN, Jianshu and similar sites are approved instantly; others are only visible in your own share list</string>
+    <string name="mine_share_title_label">Title</string>
+    <string name="mine_share_link_label">Link</string>
+    <string name="mine_share_title_placeholder">Article title</string>
+    <string name="mine_share_link_placeholder">https://example.com/article</string>
+    <string name="mine_share_submit">Submit</string>
+    <string name="mine_share_title_required">Title is required</string>
+    <string name="mine_share_link_invalid">Enter an http(s) link</string>
+    <string name="mine_share_add_success">Share submitted</string>
+    <string name="mine_share_delete">Delete this share</string>
+    <string name="mine_share_delete_confirm">Delete this share?</string>
+    <string name="mine_share_delete_success">Share deleted</string>
+
+    <!-- Mine Reading Stats -->
+    <string name="mine_read_title">Reading</string>
+    <string name="mine_read_today">Today %1$d</string>
+    <string name="mine_read_week">Last 7 days %1$d</string>
+
+    <!-- Theme & Language -->
+    <string name="theme_system">Follow System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="language_system">Follow System</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+    <string name="language_changed_toast">Language switched</string>
+
+    <!-- Holiday Skins -->
+    <string name="skins_title">Holiday Skins</string>
+    <string name="skins_subtitle">Tap to apply everywhere</string>
+    <string name="skins_none">Classic</string>
+    <string name="skins_none_desc">Default PlayHM palette</string>
+    <string name="skins_spring_festival">Spring Festival</string>
+    <string name="skins_spring_festival_desc">Crimson &amp; gold · lanterns</string>
+    <string name="skins_christmas">Christmas</string>
+    <string name="skins_christmas_desc">Pine green night · lights &amp; snow</string>
+    <string name="skins_halloween">Halloween</string>
+    <string name="skins_halloween_desc">Pumpkin night · bats &amp; moon</string>
+    <string name="skins_mid_autumn">Mid-Autumn</string>
+    <string name="skins_mid_autumn_desc">Moonlight · sky lanterns</string>
+    <string name="skins_qixi">Qixi</string>
+    <string name="skins_qixi_desc">Starry bridge · magpie sky</string>
+    <string name="skins_duanwu">Dragon Boat</string>
+    <string name="skins_duanwu_desc">Bamboo green · zongzi</string>
+
+    <!-- Login & Register -->
+    <string name="login_title">Sign In</string>
+    <string name="login_username_hint">Username</string>
+    <string name="login_password_hint">Password</string>
+    <string name="login_submit">Sign In</string>
+    <string name="login_to_register">No account? Register</string>
+    <string name="login_success">Signed in</string>
+    <string name="login_already_logged">Already signed in, going back</string>
+
+    <string name="register_title">Register</string>
+    <string name="register_username_hint">Username</string>
+    <string name="register_password_hint">Password</string>
+    <string name="register_confirm_hint">Confirm Password</string>
+    <string name="register_submit">Register</string>
+    <string name="register_to_login">Have an account? Sign In</string>
+    <string name="register_success">Registered</string>
+
+    <!-- Errors -->
+    <string name="error_username_short">Username must be at least 3 characters</string>
+    <string name="error_password_short">Password must be at least 6 characters</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+    <string name="error_network_generic">Something went wrong. Please try again.</string>
+    <string name="error_kind_network">Network unavailable. Check your connection.</string>
+    <string name="error_kind_timeout">Request timed out. Please try again.</string>
+    <string name="error_kind_server">Server error. Please try again later.</string>
+    <string name="error_kind_client">Request failed. Please try again.</string>
+    <string name="error_kind_parse">Failed to parse response. Please try again.</string>
+    <string name="error_boundary_title">Something went wrong</string>
+    <string name="error_boundary_hint">Try refreshing, or come back later</string>
+    <string name="error_detail_label">Details: %1$s</string>
+
+    <!-- Web / Article Detail -->
+    <string name="web_detail_open_external">Open in Browser</string>
+    <string name="web_detail_blocked_title">Unable to display page</string>
+    <string name="web_detail_blocked_hint">This site blocks embedded viewing. Try opening in browser.</string>
+    <string name="web_detail_reload">Reload</string>
+    <string name="web_detail_back">Back</string>
+    <string name="web_detail_font_small">Small</string>
+    <string name="web_detail_font_medium">Medium</string>
+    <string name="web_detail_font_large">Large</string>
+
+    <!-- Lab -->
+    <string name="lab_title">Lab</string>
+    <string name="lab_subtitle">HarmonyOS Practice Pages Ported to Android</string>
+    <string name="lab_calculator">Calculator</string>
+    <string name="lab_calculator_desc">Four-operation calculator</string>
+    <string name="lab_calc_title">Calculator</string>
+    <string name="lab_calc_desc">Four-operation calculator</string>
+    <string name="lab_pixel_convert">Unit Converter</string>
+    <string name="lab_pixel_convert_desc">px / dp / vw converter</string>
+    <string name="lab_pixel_title">Unit Converter</string>
+    <string name="lab_pixel_desc">px / vp / fp / lpx converter</string>
+    <string name="lab_province_city">Province &amp; City</string>
+    <string name="lab_province_city_desc">Cascading province/city picker</string>
+    <string name="lab_province_title">Province &amp; City</string>
+    <string name="lab_province_desc">Cascading province/city picker</string>
+    <string name="lab_lucky_draw">Lucky Draw</string>
+    <string name="lab_lucky_draw_desc">Spinning prize wheel</string>
+    <string name="lab_lucky_title">Lucky Draw</string>
+    <string name="lab_lucky_desc">Spinning prize wheel</string>
+    <string name="lab_todo_list">Todo List</string>
+    <string name="lab_todo_list_desc">Local todo CRUD</string>
+    <string name="lab_todo_title">Todo List</string>
+    <string name="lab_todo_desc">Local todo CRUD</string>
+    <string name="lab_goal_manager">Goal Manager</string>
+    <string name="lab_goal_manager_desc">Goal progress tracker</string>
+    <string name="lab_goals_title">Goal Manager</string>
+    <string name="lab_goals_desc">Goal progress tracker</string>
+    <string name="lab_swiper">Carousel</string>
+    <string name="lab_swiper_desc">Swiper carousel demo</string>
+    <string name="lab_swiper_title">Carousel</string>
+    <string name="lab_nav">Navigation Demo</string>
+    <string name="lab_nav_desc">Nested stack, guard &amp; popToName demo</string>
+    <string name="lab_nav_title">Navigation Demo</string>
+    <string name="lab_net_test">Network Test</string>
+    <string name="lab_net_test_desc">httpbin connectivity demo</string>
+    <string name="lab_net_title">Network Test</string>
+    <string name="lab_net_desc">httpbin connectivity demo</string>
+    <string name="lab_run_get">GET Raw Response</string>
+    <string name="lab_run_get_typed">GET Typed Parse</string>
+    <string name="lab_run_post">POST JSON</string>
+
+    <!-- Navigation & UI Aliases -->
+    <string name="nav_back">Back</string>
+    <string name="auth_login">Sign In</string>
+    <string name="auth_register">Register</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_registering">Registering…</string>
+    <string name="auth_username_placeholder">Username (min 3 chars)</string>
+    <string name="auth_password_placeholder">Password (min 6 chars)</string>
+    <string name="auth_confirm_password_placeholder">Confirm password</string>
+    <string name="auth_switch_to_register">No account? Register</string>
+    <string name="auth_switch_to_login">Have an account? Sign In</string>
+    <string name="auth_username_too_short">Username must be at least 3 characters</string>
+    <string name="auth_password_too_short">Password must be at least 6 characters</string>
+    <string name="auth_password_mismatch">Passwords do not match</string>
+    <string name="auth_login_success">Signed in</string>
+    <string name="auth_register_success">Registered</string>
+
+    <string name="web_detail_default_title">Article Detail</string>
+    <string name="web_reload">Reload</string>
+    <string name="web_font_size">Font Size</string>
+    <string name="web_font_small">Small (90%)</string>
+    <string name="web_font_normal">Normal (100%)</string>
+    <string name="web_font_large">Large (120%)</string>
+    <string name="web_open_external">Open in Browser</string>
+    <string name="web_embed_hint">This site blocks embedded viewing. Try opening in browser.</string>
+    <string name="web_invalid_url">Invalid article link</string>
+
+    <string name="mine_coins">Coins</string>
+    <string name="mine_level">Level</string>
+    <string name="mine_rank">Rank</string>
+    <string name="mine_not_signed_in">Not signed in</string>
+    <string name="mine_sign_in_hint">Sign in to sync favorites, shares and coins</string>
+    <string name="mine_sign_in">Sign In</string>
+    <string name="mine_coin_trend_7d">7-Day Coin Trend</string>
+    <string name="mine_coin_history">Coin History</string>
+    <string name="mine_coin_rank_title">Leaderboard</string>
+    <string name="mine_coin_my_rank">My Rank</string>
+    <string name="mine_no_coin_records">No coin records yet</string>
+    <string name="mine_read_stats_title">Reading Activity</string>
+    <string name="mine_read_today_label">Today</string>
+    <string name="mine_read_7d">Last 7d</string>
+    <string name="mine_tab_share">My Shares</string>
+    <string name="mine_search_placeholder">Search loaded favorites</string>
+    <string name="mine_clear_history">Clear</string>
+    <string name="mine_clear_history_title">Clear History</string>
+    <string name="mine_clear_history_message">Clear all local reading history?</string>
+    <string name="mine_delete">Delete</string>
+    <string name="mine_uncollect_title">Remove Favorite</string>
+    <string name="mine_uncollect_message">Remove this article from favorites?</string>
+    <string name="mine_uncollected">Removed from favorites</string>
+    <string name="mine_share_added">Share submitted</string>
+    <string name="mine_share_invalid_link">Enter a valid http(s) link</string>
+    <string name="mine_share_delete_title">Delete Share</string>
+    <string name="mine_share_delete_message">Delete this shared article?</string>
+    <string name="mine_share_deleted">Share deleted</string>
+    <string name="mine_sign_in_for_collect">Sign in to view and sync favorites</string>
+    <string name="mine_sign_in_for_share">Sign in to manage your shared articles</string>
+    <string name="mine_no_collects">No favorites yet</string>
+    <string name="mine_no_search_results">No matching favorites</string>
+    <string name="mine_no_shares">Nothing shared yet</string>
+    <string name="mine_no_history">No browsing history yet</string>
+    <string name="mine_view_all_count">View all (%1$d)</string>
+    <string name="mine_collapse">Collapse</string>
+    <string name="mine_logout_confirm_title">Sign Out</string>
+    <string name="mine_logout_confirm_message">Sign out of the current account?</string>
+    <string name="mine_logout_success">Signed out</string>
+    <string name="mine_lab_entry">Feature Lab</string>
+    <string name="mine_lab_desc">9 HarmonyOS practice tools ported natively</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_system">Follow System</string>
+    <string name="settings_lang_zh">简体中文</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_system">Follow System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_skin">Holiday Skins</string>
+    <string name="settings_skin_subtitle">Tap to apply everywhere</string>
+    <string name="skin_none_name">Classic</string>
+    <string name="skin_none_desc">PlayHM crimson</string>
+    <string name="skin_spring_name">Spring Festival</string>
+    <string name="skin_spring_desc">Crimson &amp; gold</string>
+    <string name="skin_christmas_name">Christmas</string>
+    <string name="skin_christmas_desc">Pine &amp; snow</string>
+    <string name="skin_halloween_name">Halloween</string>
+    <string name="skin_halloween_desc">Pumpkin &amp; moon</string>
+    <string name="skin_mid_autumn_name">Mid-Autumn</string>
+    <string name="skin_mid_autumn_desc">Moon &amp; lanterns</string>
+    <string name="skin_qixi_name">Qixi</string>
+    <string name="skin_qixi_desc">Starry bridge</string>
+    <string name="skin_duanwu_name">Dragon Boat</string>
+    <string name="skin_duanwu_desc">Bamboo &amp; zongzi</string>
+</resources>

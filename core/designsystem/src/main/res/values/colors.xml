@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common static colors -->
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- Classic (none) Light -->
+    <color name="pal_classic_light_bg_top">#FFE3EAF5</color>
+    <color name="pal_classic_light_bg_mid">#FFF4F6FA</color>
+    <color name="pal_classic_light_bg_bottom">#FFEAEEF5</color>
+    <color name="pal_classic_light_card">#99FFFFFF</color>
+    <color name="pal_classic_light_card_border">#99FFFFFF</color>
+    <color name="pal_classic_light_card_shadow">#1432415A</color>
+    <color name="pal_classic_light_text_primary">#FF333333</color>
+    <color name="pal_classic_light_text_secondary">#FF666666</color>
+    <color name="pal_classic_light_text_tertiary">#FF999999</color>
+    <color name="pal_classic_light_accent">#FFE8423F</color>
+    <color name="pal_classic_light_idle">#FF8A8F99</color>
+    <color name="pal_classic_light_pill">#EBFFFFFF</color>
+    <color name="pal_classic_light_pill_shadow">#1F32415A</color>
+    <color name="pal_classic_light_bar">#C7FFFFFF</color>
+    <color name="pal_classic_light_bar_border">#B3FFFFFF</color>
+    <color name="pal_classic_light_bar_shadow">#2632415A</color>
+    <color name="pal_classic_light_muted">#0F334155</color>
+    <color name="pal_classic_light_input">#B8FFFFFF</color>
+    <color name="pal_classic_light_popover">#F5FFFFFF</color>
+
+    <!-- Classic (none) Dark -->
+    <color name="pal_classic_dark_bg_top">#FF0F1420</color>
+    <color name="pal_classic_dark_bg_mid">#FF151B2C</color>
+    <color name="pal_classic_dark_bg_bottom">#FF101626</color>
+    <color name="pal_classic_dark_card">#12FFFFFF</color>
+    <color name="pal_classic_dark_card_border">#14FFFFFF</color>
+    <color name="pal_classic_dark_card_shadow">#4D000000</color>
+    <color name="pal_classic_dark_text_primary">#FFECEFF7</color>
+    <color name="pal_classic_dark_text_secondary">#FFA6AFC2</color>
+    <color name="pal_classic_dark_text_tertiary">#FF6C7590</color>
+    <color name="pal_classic_dark_accent">#FFFF7866</color>
+    <color name="pal_classic_dark_idle">#FF8A93A6</color>
+    <color name="pal_classic_dark_pill">#F22E364A</color>
+    <color name="pal_classic_dark_pill_shadow">#59000000</color>
+    <color name="pal_classic_dark_bar">#CC141A2A</color>
+    <color name="pal_classic_dark_bar_border">#1AFFFFFF</color>
+    <color name="pal_classic_dark_bar_shadow">#66000000</color>
+    <color name="pal_classic_dark_muted">#0DFFFFFF</color>
+    <color name="pal_classic_dark_input">#14FFFFFF</color>
+    <color name="pal_classic_dark_popover">#F51E2538</color>
+
+    <!-- Spring Festival Light -->
+    <color name="pal_spring_light_bg_top">#FFFBDCD3</color>
+    <color name="pal_spring_light_bg_mid">#FFFFF5EF</color>
+    <color name="pal_spring_light_bg_bottom">#FFF9D5CB</color>
+    <color name="pal_spring_light_card">#B3FFFFFF</color>
+    <color name="pal_spring_light_card_border">#D9FFF0DC</color>
+    <color name="pal_spring_light_text_primary">#FF3A1210</color>
+    <color name="pal_spring_light_text_secondary">#FF7B3A31</color>
+    <color name="pal_spring_light_text_tertiary">#FFB38378</color>
+    <color name="pal_spring_light_accent">#FFC8102E</color>
+    <color name="pal_spring_light_idle">#FFA88A82</color>
+    <color name="pal_spring_light_pill">#F0FFFFFF</color>
+    <color name="pal_spring_light_bar">#D6FFF7F3</color>
+    <color name="pal_spring_light_bar_border">#E6FFECD6</color>
+    <color name="pal_spring_light_muted">#0F8C1E14</color>
+    <color name="pal_spring_light_popover">#F7FFFAF7</color>
+
+    <!-- Spring Festival Dark -->
+    <color name="pal_spring_dark_bg_top">#FF2A0B0C</color>
+    <color name="pal_spring_dark_bg_mid">#FF1F0C0D</color>
+    <color name="pal_spring_dark_bg_bottom">#FF160708</color>
+    <color name="pal_spring_dark_card">#12FFE1CD</color>
+    <color name="pal_spring_dark_card_border">#29F6D365</color>
+    <color name="pal_spring_dark_text_primary">#FFFDEEE8</color>
+    <color name="pal_spring_dark_text_secondary">#FFE3B9AD</color>
+    <color name="pal_spring_dark_text_tertiary">#FFA97D73</color>
+    <color name="pal_spring_dark_accent">#FFF2554B</color>
+    <color name="pal_spring_dark_idle">#FF9B837B</color>
+    <color name="pal_spring_dark_pill">#F2421614</color>
+    <color name="pal_spring_dark_bar">#D6280E0D</color>
+    <color name="pal_spring_dark_bar_border">#2EF6D365</color>
+    <color name="pal_spring_dark_muted">#12FFDCFA</color>
+    <color name="pal_spring_dark_popover">#F72E1110</color>
+
+    <!-- Christmas Light -->
+    <color name="pal_xmas_light_bg_top">#FFDCEFE4</color>
+    <color name="pal_xmas_light_bg_mid">#FFF3F8F4</color>
+    <color name="pal_xmas_light_bg_bottom">#FFE0EDE5</color>
+    <color name="pal_xmas_light_card">#ADFFFFFF</color>
+    <color name="pal_xmas_light_card_border">#CCFFFFFF</color>
+    <color name="pal_xmas_light_text_primary">#FF16382A</color>
+    <color name="pal_xmas_light_text_secondary">#FF45695A</color>
+    <color name="pal_xmas_light_text_tertiary">#FF7F9D8E</color>
+    <color name="pal_xmas_light_accent">#FF1F7A4C</color>
+    <color name="pal_xmas_light_idle">#FF6F8F80</color>
+    <color name="pal_xmas_light_pill">#F0FFFFFF</color>
+    <color name="pal_xmas_light_bar">#D6F6FBF8</color>
+    <color name="pal_xmas_light_bar_border">#D9FFFFFF</color>
+    <color name="pal_xmas_light_muted">#0F14462D</color>
+    <color name="pal_xmas_light_popover">#F7FAFDFB</color>
+
+    <!-- Christmas Dark -->
+    <color name="pal_xmas_dark_bg_top">#FF0A2018</color>
+    <color name="pal_xmas_dark_bg_mid">#FF0D281E</color>
+    <color name="pal_xmas_dark_bg_bottom">#FF081A13</color>
+    <color name="pal_xmas_dark_card">#12DCFFEB</color>
+    <color name="pal_xmas_dark_card_border">#1AFFFFFF</color>
+    <color name="pal_xmas_dark_text_primary">#FFEAF6EE</color>
+    <color name="pal_xmas_dark_text_secondary">#FFA8C9B8</color>
+    <color name="pal_xmas_dark_text_tertiary">#FF6E9482</color>
+    <color name="pal_xmas_dark_accent">#FF2AA866</color>
+    <color name="pal_xmas_dark_idle">#FF7F9A8C</color>
+    <color name="pal_xmas_dark_pill">#F2163C2C</color>
+    <color name="pal_xmas_dark_bar">#D60C281E</color>
+    <color name="pal_xmas_dark_bar_border">#1FFFFFFF</color>
+    <color name="pal_xmas_dark_muted">#12DCFFEB</color>
+    <color name="pal_xmas_dark_popover">#F7102C22</color>
+
+    <!-- Halloween Light -->
+    <color name="pal_halloween_light_bg_top">#FFFFE3C7</color>
+    <color name="pal_halloween_light_bg_mid">#FFFFF4E8</color>
+    <color name="pal_halloween_light_bg_bottom">#FFFFD9B3</color>
+    <color name="pal_halloween_light_card">#ADFFFFFF</color>
+    <color name="pal_halloween_light_card_border">#D9FFECD7</color>
+    <color name="pal_halloween_light_text_primary">#FF3A1C0C</color>
+    <color name="pal_halloween_light_text_secondary">#FF7A4A28</color>
+    <color name="pal_halloween_light_text_tertiary">#FFB88D68</color>
+    <color name="pal_halloween_light_accent">#FFD9480F</color>
+    <color name="pal_halloween_light_idle">#FFA98A70</color>
+    <color name="pal_halloween_light_pill">#F0FFFFFF</color>
+    <color name="pal_halloween_light_bar">#D6FFF6EC</color>
+    <color name="pal_halloween_light_bar_border">#E6FFE8CD</color>
+    <color name="pal_halloween_light_muted">#0F78320A</color>
+    <color name="pal_halloween_light_popover">#F7FFFAF4</color>
+
+    <!-- Halloween Dark -->
+    <color name="pal_halloween_dark_bg_top">#FF1B0F33</color>
+    <color name="pal_halloween_dark_bg_mid">#FF140B26</color>
+    <color name="pal_halloween_dark_bg_bottom">#FF0D0719</color>
+    <color name="pal_halloween_dark_card">#12EBD7FF</color>
+    <color name="pal_halloween_dark_card_border">#29FFAA50</color>
+    <color name="pal_halloween_dark_text_primary">#FFF4EAFF</color>
+    <color name="pal_halloween_dark_text_secondary">#FFC4B0E0</color>
+    <color name="pal_halloween_dark_text_tertiary">#FF8F7BB0</color>
+    <color name="pal_halloween_dark_accent">#FFE86A0C</color>
+    <color name="pal_halloween_dark_idle">#FF8F82A8</color>
+    <color name="pal_halloween_dark_pill">#F22C1A4E</color>
+    <color name="pal_halloween_dark_bar">#D61A0E30</color>
+    <color name="pal_halloween_dark_bar_border">#2EFFAA50</color>
+    <color name="pal_halloween_dark_muted">#12EBD7FF</color>
+    <color name="pal_halloween_dark_popover">#F722133E</color>
+
+    <!-- Mid-Autumn Light -->
+    <color name="pal_midautumn_light_bg_top">#FFDFE7F6</color>
+    <color name="pal_midautumn_light_bg_mid">#FFF4F6FB</color>
+    <color name="pal_midautumn_light_bg_bottom">#FFE2E8F5</color>
+    <color name="pal_midautumn_light_card">#ADFFFFFF</color>
+    <color name="pal_midautumn_light_card_border">#CCFFFFFF</color>
+    <color name="pal_midautumn_light_text_primary">#FF1B2748</color>
+    <color name="pal_midautumn_light_text_secondary">#FF4C5C85</color>
+    <color name="pal_midautumn_light_text_tertiary">#FF8D9ABA</color>
+    <color name="pal_midautumn_light_accent">#FFA96B14</color>
+    <color name="pal_midautumn_light_idle">#FF8591AD</color>
+    <color name="pal_midautumn_light_pill">#F0FFFFFF</color>
+    <color name="pal_midautumn_light_bar">#D6F5F8FD</color>
+    <color name="pal_midautumn_light_bar_border">#D9FFFFFF</color>
+    <color name="pal_midautumn_light_muted">#0F1E326E</color>
+    <color name="pal_midautumn_light_popover">#F7FAFBFE</color>
+
+    <!-- Mid-Autumn Dark -->
+    <color name="pal_midautumn_dark_bg_top">#FF0A1332</color>
+    <color name="pal_midautumn_dark_bg_mid">#FF0C1738</color>
+    <color name="pal_midautumn_dark_bg_bottom">#FF070D24</color>
+    <color name="pal_midautumn_dark_card">#12D7E1FF</color>
+    <color name="pal_midautumn_dark_card_border">#29F2C14E</color>
+    <color name="pal_midautumn_dark_text_primary">#FFEEF2FF</color>
+    <color name="pal_midautumn_dark_text_secondary">#FFAAB6DC</color>
+    <color name="pal_midautumn_dark_text_tertiary">#FF707EA9</color>
+    <color name="pal_midautumn_dark_accent">#FFC4840F</color>
+    <color name="pal_midautumn_dark_idle">#FF7F8BB0</color>
+    <color name="pal_midautumn_dark_pill">#F2182452</color>
+    <color name="pal_midautumn_dark_bar">#D60C1638</color>
+    <color name="pal_midautumn_dark_bar_border">#2EF2C14E</color>
+    <color name="pal_midautumn_dark_muted">#12D7E1FF</color>
+    <color name="pal_midautumn_dark_popover">#F7101A40</color>
+
+    <!-- Qixi Light -->
+    <color name="pal_qixi_light_bg_top">#FFFBE0EE</color>
+    <color name="pal_qixi_light_bg_mid">#FFFDF3F8</color>
+    <color name="pal_qixi_light_bg_bottom">#FFF6D9EA</color>
+    <color name="pal_qixi_light_card">#B3FFFFFF</color>
+    <color name="pal_qixi_light_card_border">#D9FFFFFF</color>
+    <color name="pal_qixi_light_text_primary">#FF3D1233</color>
+    <color name="pal_qixi_light_text_secondary">#FF7A3D66</color>
+    <color name="pal_qixi_light_text_tertiary">#FFB584A4</color>
+    <color name="pal_qixi_light_accent">#FFC2255C</color>
+    <color name="pal_qixi_light_idle">#FFA9859B</color>
+    <color name="pal_qixi_light_pill">#F0FFFFFF</color>
+    <color name="pal_qixi_light_bar">#D6FDF5FA</color>
+    <color name="pal_qixi_light_bar_border">#E6FFFFFF</color>
+    <color name="pal_qixi_light_muted">#0F781E50</color>
+    <color name="pal_qixi_light_popover">#F7FEF9FC</color>
+
+    <!-- Qixi Dark -->
+    <color name="pal_qixi_dark_bg_top">#FF24102E</color>
+    <color name="pal_qixi_dark_bg_mid">#FF1B0C25</color>
+    <color name="pal_qixi_dark_bg_bottom">#FF130818</color>
+    <color name="pal_qixi_dark_card">#12FFD7F0</color>
+    <color name="pal_qixi_dark_card_border">#24FFAAD7</color>
+    <color name="pal_qixi_dark_text_primary">#FFFBEAF6</color>
+    <color name="pal_qixi_dark_text_secondary">#FFDCB4CF</color>
+    <color name="pal_qixi_dark_text_tertiary">#FFA07F9A</color>
+    <color name="pal_qixi_dark_accent">#FFEE5F90</color>
+    <color name="pal_qixi_dark_idle">#FF9A819A</color>
+    <color name="pal_qixi_dark_pill">#F23C1A46</color>
+    <color name="pal_qixi_dark_bar">#D6220E2C</color>
+    <color name="pal_qixi_dark_bar_border">#29FFAAD7</color>
+    <color name="pal_qixi_dark_muted">#12FFD7F0</color>
+    <color name="pal_qixi_dark_popover">#F72C1436</color>
+
+    <!-- Duanwu Light -->
+    <color name="pal_duanwu_light_bg_top">#FFDFF0E0</color>
+    <color name="pal_duanwu_light_bg_mid">#FFF4F9F2</color>
+    <color name="pal_duanwu_light_bg_bottom">#FFE3EFD9</color>
+    <color name="pal_duanwu_light_card">#ADFFFFFF</color>
+    <color name="pal_duanwu_light_card_border">#CCFFFFFF</color>
+    <color name="pal_duanwu_light_text_primary">#FF17361C</color>
+    <color name="pal_duanwu_light_text_secondary">#FF47694C</color>
+    <color name="pal_duanwu_light_text_tertiary">#FF819F83</color>
+    <color name="pal_duanwu_light_accent">#FF4A8F2A</color>
+    <color name="pal_duanwu_light_idle">#FF7D967C</color>
+    <color name="pal_duanwu_light_pill">#F0FFFFFF</color>
+    <color name="pal_duanwu_light_bar">#D6F6FBF4</color>
+    <color name="pal_duanwu_light_bar_border">#D9FFFFFF</color>
+    <color name="pal_duanwu_light_muted">#0F285A28</color>
+    <color name="pal_duanwu_light_popover">#F7FAFDF9</color>
+
+    <!-- Duanwu Dark -->
+    <color name="pal_duanwu_dark_bg_top">#FF0C1F10</color>
+    <color name="pal_duanwu_dark_bg_mid">#FF0F2614</color>
+    <color name="pal_duanwu_dark_bg_bottom">#FF091A0C</color>
+    <color name="pal_duanwu_dark_card">#12E1FFD7</color>
+    <color name="pal_duanwu_dark_card_border">#24C8EB96</color>
+    <color name="pal_duanwu_dark_text_primary">#FFECF7EA</color>
+    <color name="pal_duanwu_dark_text_secondary">#FFA9CBA6</color>
+    <color name="pal_duanwu_dark_text_tertiary">#FF6F9370</color>
+    <color name="pal_duanwu_dark_accent">#FF52A32E</color>
+    <color name="pal_duanwu_dark_idle">#FF7F9A80</color>
+    <color name="pal_duanwu_dark_pill">#F2183A1C</color>
+    <color name="pal_duanwu_dark_bar">#D60E2812</color>
+    <color name="pal_duanwu_dark_bar_border">#29C8EB96</color>
+    <color name="pal_duanwu_dark_muted">#12E1FFD7</color>
+    <color name="pal_duanwu_dark_popover">#F7122E16</color>
+</resources>
