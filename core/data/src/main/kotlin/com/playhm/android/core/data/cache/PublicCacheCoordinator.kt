@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
  * - On upstream fetch success, persists payload to Room with explicit TTL & tag.
  * - On upstream transport failure (`NETWORK`/`TIMEOUT`/`SERVER`), falls back to stale Room cache
  *   if available for resilient offline browsing; otherwise propagates the [WanError].
- * - Session-scoped endpoints (`/user/*`, `/lg/*`) NEVER touch this cache.
+ * - Session-scoped endpoints (`/user/...`, `/lg/...`) NEVER touch this cache.
  */
 @Singleton
 class PublicCacheCoordinator @Inject constructor(
