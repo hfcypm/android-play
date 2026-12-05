@@ -284,6 +284,7 @@ class SegmentedTabsView @JvmOverloads constructor(
 
     private var selectedIndex: Int = 0
     private var pillSpring: SpringAnimation? = null
+    private var segmentKeys: List<Any?> = emptyList()
 
     init {
         setBackgroundResource(DesignR.drawable.bg_segmented_track)
@@ -305,6 +306,7 @@ class SegmentedTabsView @JvmOverloads constructor(
         onSelected: (T) -> Unit,
     ) {
         row.removeAllViews()
+        segmentKeys = segments.map { it.key }
         selectedIndex = segments.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
         segments.forEachIndexed { idx, seg ->
             val tv = TextView(context).apply {
@@ -315,6 +317,7 @@ class SegmentedTabsView @JvmOverloads constructor(
                 setPadding(dp(8), dp(6), dp(8), dp(6))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
+                    if (idx == selectedIndex) return@setOnClickListener
                     selectIndex(idx, animate = true)
                     onSelected(seg.key)
                 }
@@ -325,8 +328,14 @@ class SegmentedTabsView @JvmOverloads constructor(
         post { positionIndicator(animate = false) }
     }
 
+    fun <T> selectKey(key: T, animate: Boolean = false) {
+        val index = segmentKeys.indexOfFirst { it == key }
+        if (index < 0 || index == selectedIndex) return
+        selectIndex(index, animate = animate)
+    }
+
     fun selectIndex(index: Int, animate: Boolean = true) {
-        if (index < 0 || index >= row.childCount) return
+        if (index < 0 || index >= row.childCount || index == selectedIndex) return
         selectedIndex = index
         updateTabStyles()
         positionIndicator(animate)

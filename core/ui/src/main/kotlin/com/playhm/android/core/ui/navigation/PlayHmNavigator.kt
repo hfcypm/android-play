@@ -13,6 +13,15 @@ interface PlayHmNavigator {
     fun openLogin()
     fun openRegister()
     fun openLabIndex()
+
+    /**
+     * Captures the current window frame as an overlay in the host Activity before an explicit
+     * configuration/theme/skin change (`setDefaultNightMode`, `setApplicationLocales`, `recreate`)
+     * so the transition crossfades smoothly with zero black/white flash or scroll jump.
+     */
+    fun performSmoothAppearanceChange(action: () -> Unit) {
+        action()
+    }
 }
 
 tailrec fun Context.findNavigator(): PlayHmNavigator? = when (this) {

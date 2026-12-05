@@ -35,6 +35,7 @@
         <item name="colorSurfaceVariant">?attr/palCard</item>
         <item name="colorOnSurfaceVariant">?attr/palTextSecondary</item>
         <item name="android:windowBackground">?attr/palBgMid</item>
+        <item name="android:windowAnimationStyle">@style/Animation.PlayHM.SeamlessWindow</item>
     </style>
 
     <!-- Holiday Skin Overlays (Dark) -->
