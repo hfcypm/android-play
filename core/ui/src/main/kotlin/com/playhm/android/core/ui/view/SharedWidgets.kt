@@ -343,22 +343,34 @@ class SegmentedTabsView @JvmOverloads constructor(
         }
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        post { positionIndicator(animate = false) }
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        syncIndicatorBounds(animate = false)
     }
 
-    private fun positionIndicator(animate: Boolean) {
-        val count = row.childCount
-        if (count == 0 || row.width <= 0) return
-        val segWidth = row.width / count
-        val lp = pillIndicator.layoutParams as LayoutParams
-        if (lp.width != segWidth || lp.height != row.height) {
+    private fun syncIndicatorBounds(animate: Boolean) {
+        val targetView = row.getChildAt(selectedIndex) ?: return
+        val segWidth = targetView.width
+        val segHeight = row.height
+        if (segWidth <= 0 || segHeight <= 0) return
+
+        if (pillIndicator.width != segWidth || pillIndicator.height != segHeight) {
+            val lp = pillIndicator.layoutParams as LayoutParams
             lp.width = segWidth
-            lp.height = row.height
+            lp.height = segHeight
             pillIndicator.layoutParams = lp
+            pillIndicator.measure(
+                MeasureSpec.makeMeasureSpec(segWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(segHeight, MeasureSpec.EXACTLY),
+            )
+            pillIndicator.layout(
+                paddingLeft,
+                paddingTop,
+                paddingLeft + segWidth,
+                paddingTop + segHeight,
+            )
         }
-        val targetX = (selectedIndex * segWidth).toFloat()
+        val targetX = targetView.left.toFloat()
         pillSpring?.cancel()
         if (!animate) {
             pillIndicator.translationX = targetX
@@ -371,6 +383,14 @@ class SegmentedTabsView @JvmOverloads constructor(
                 start()
             }
         }
+    }
+
+    private fun positionIndicator(animate: Boolean) {
+        if (row.width <= 0 || (row.getChildAt(selectedIndex)?.width ?: 0) <= 0) {
+            requestLayout()
+            return
+        }
+        syncIndicatorBounds(animate = animate)
     }
 }
 
