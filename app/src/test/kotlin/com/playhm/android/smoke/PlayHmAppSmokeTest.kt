@@ -2,7 +2,6 @@ package com.playhm.android.smoke
 
 import android.content.Context
 import android.view.View
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -193,7 +192,7 @@ class PlayHmAppSmokeTest {
         ActivityScenario.launch<WebDetailActivity>(validIntent).use { scenario ->
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val readerScroll = activity.findViewById<NestedScrollView>(
+                val readerScroll = activity.findViewById<View>(
                     com.playhm.android.feature.reader.R.id.scrollReaderContent,
                 )
                 val readerTitle = activity.findViewById<TextView>(
