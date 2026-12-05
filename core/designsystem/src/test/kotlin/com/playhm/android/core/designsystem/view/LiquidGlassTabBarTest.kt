@@ -89,5 +89,19 @@ class LiquidGlassTabBarTest {
         tabBar.setCollapsed(false, animate = false)
         assertThat(tabBar.isCollapsed).isFalse()
         assertThat(collapsedCallbackValue).isFalse()
+
+        // Verify autoCollapseOnScroll = false keeps bar fixed size during host scroll gestures
+        tabBar.autoCollapseOnScroll = false
+        val scrollDown = MotionEvent.obtain(now, now + 40, MotionEvent.ACTION_DOWN, 180f, 500f, 0)
+        val scrollMove = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_MOVE, 180f, 200f, 0)
+        val scrollUp = MotionEvent.obtain(now, now + 80, MotionEvent.ACTION_UP, 180f, 200f, 0)
+        host.dispatchTouchEvent(scrollDown)
+        host.dispatchTouchEvent(scrollMove)
+        host.dispatchTouchEvent(scrollUp)
+        scrollDown.recycle()
+        scrollMove.recycle()
+        scrollUp.recycle()
+        assertThat(tabBar.isCollapsed).isFalse()
+        assertThat(tabBar.currentCollapseProgress).isEqualTo(0f)
     }
 }

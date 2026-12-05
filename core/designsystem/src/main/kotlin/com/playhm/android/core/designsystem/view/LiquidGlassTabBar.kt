@@ -101,7 +101,13 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     private var innerPaddingPx: Int = dp(4)
     private var compactScale: Float = 0.84f
     private var refractionScale: Float = 1.12f
-    private var autoCollapseOnScroll: Boolean = true
+    var autoCollapseOnScroll: Boolean = true
+        set(value) {
+            field = value
+            if (!value && isCollapsedState) {
+                setCollapsed(false, animate = false)
+            }
+        }
 
     @ColorInt private var glassTintOverride: Int = Color.TRANSPARENT
     @ColorInt private var glassBorderOverride: Int = Color.TRANSPARENT

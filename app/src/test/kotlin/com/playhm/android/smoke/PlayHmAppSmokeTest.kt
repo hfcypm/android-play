@@ -141,12 +141,10 @@ class PlayHmAppSmokeTest {
                     assertThat(attached!!.isHidden).isFalse()
                 }
 
-                // Verify LiquidGlassTabBar collapse / expand morphing & backdrop refraction render pass
-                bottomNav.setCollapsed(true, animate = false)
-                assertThat(bottomNav.isCollapsed).isTrue()
-                assertThat(bottomNav.currentCollapseProgress).isEqualTo(1f)
-                assertThat((tabsRow.getChildAt(0) as android.widget.LinearLayout).getChildAt(1).alpha)
-                    .isEqualTo(0f)
+                // MainActivity configures app:lgtbAutoCollapseOnScroll="false" so scrolling content keeps bottom bar fixed size
+                assertThat(bottomNav.autoCollapseOnScroll).isFalse()
+                assertThat(bottomNav.isCollapsed).isFalse()
+                assertThat(bottomNav.currentCollapseProgress).isEqualTo(0f)
 
                 val drawBitmap = android.graphics.Bitmap.createBitmap(
                     bottomNav.width.coerceAtLeast(320),
@@ -155,10 +153,6 @@ class PlayHmAppSmokeTest {
                 )
                 bottomNav.draw(android.graphics.Canvas(drawBitmap))
                 drawBitmap.recycle()
-
-                bottomNav.setCollapsed(false, animate = false)
-                assertThat(bottomNav.isCollapsed).isFalse()
-                assertThat(bottomNav.currentCollapseProgress).isEqualTo(0f)
             }
         }
     }
