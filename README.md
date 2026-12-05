@@ -12,7 +12,7 @@ For a progressive, step-by-step Chinese technical guide covering project configu
 2. [`docs/02-architecture-and-modularization.md`](./docs/02-architecture-and-modularization.md) — Clean Architecture 五层职责、20 模块依赖图、Hilt 装配与零耦合导航
 3. [`docs/03-data-network-cache-and-security.md`](./docs/03-data-network-cache-and-security.md) — 网络分级超时重试、Cookie 会话隔离、Room SWR 缓存与 7 道防 SSRF 阅读器门禁
 4. [`docs/04-ui-design-system-and-features.md`](./docs/04-ui-design-system-and-features.md) — Liquid-Glass 语义属性、7 套节日皮肤粒子引擎、弹簧导航与业务模块实现
-5. [`docs/05-testing-ci-and-release.md`](./docs/05-testing-ci-and-release.md) — 纯 JVM 单元测试矩阵、Android Lint、R8 混淆与 GitHub Actions 流水线
+5. [`docs/05-testing-ci-and-release.md`](./docs/05-testing-ci-and-release.md) — 四层自动化测试与冒烟测试（Robolectric + MockWebServer + Espresso）、Android Lint、R8 混淆与 GitHub Actions 流水线
 
 ---
 
@@ -90,8 +90,11 @@ android-play/
 
 ### Common Gradle Commands
 ```bash
-# Run all JVM unit tests across Android & pure-Kotlin modules
+# Run all JVM unit tests + Robolectric UI smoke tests + MockWebServer protocol smoke tests
 ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test
+
+# Run only full-app UI smoke tests (JVM) or compile on-device Espresso smoke test APK
+./gradlew :app:testDebugUnitTest :app:assembleDebugAndroidTest
 
 # Run Android Lint checks
 ./gradlew :app:lintDebug

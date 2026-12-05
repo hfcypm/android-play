@@ -6,7 +6,11 @@ import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.AuthSessionState
 import com.playhm.android.core.domain.repository.HistoryRepository
 import com.playhm.android.core.domain.repository.HomeRepository
+import com.playhm.android.core.domain.repository.HttpBinRawEcho
+import com.playhm.android.core.domain.repository.HttpBinTypedEcho
 import com.playhm.android.core.domain.repository.MineRepository
+import com.playhm.android.core.domain.repository.NetTestRepository
+import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.SystemRepository
@@ -27,6 +31,7 @@ import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.TreeSection
 import com.playhm.android.core.model.User
 import com.playhm.android.core.model.UserSettings
+import com.playhm.android.core.model.WxChapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -282,6 +287,39 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setReaderFontRatio(ratio: ReaderFontRatio) {
         state.update { it.copy(readerFontRatio = ratio) }
     }
+}
+
+class FakeOfficialRepository : OfficialRepository {
+    var chapters: List<WxChapter> = listOf(
+        WxChapter(408L, "鸿洋"),
+        WxChapter(409L, "郭霖"),
+    )
+
+    override suspend fun getWxChapters(forceRefresh: Boolean): AppResult<List<WxChapter>> =
+        AppResult.Success(chapters)
+
+    override suspend fun getWxArticles(
+        chapterId: Long,
+        page: Int,
+        forceRefresh: Boolean,
+    ): AppResult<PageData<Article>> = AppResult.Success(
+        PageData(
+            items = listOf(PlayHmTestFixtures.sampleArticle(id = chapterId * 10 + page, title = "Wx-$chapterId-$page")),
+            over = true,
+            total = 1,
+        ),
+    )
+}
+
+class FakeNetTestRepository : NetTestRepository {
+    override suspend fun runGetRaw(): AppResult<HttpBinRawEcho> =
+        AppResult.Success(HttpBinRawEcho(status = 200, costMs = 24L, body = """{"url":"https://httpbin.org/get"}"""))
+
+    override suspend fun runGetTyped(): AppResult<HttpBinTypedEcho> =
+        AppResult.Success(HttpBinTypedEcho(url = "https://httpbin.org/get", origin = "203.0.113.10"))
+
+    override suspend fun runPostJson(name: String, framework: String): AppResult<HttpBinRawEcho> =
+        AppResult.Success(HttpBinRawEcho(status = 200, costMs = 31L, body = """{"json":{"name":"$name"}}"""))
 }
 
 object PlayHmTestFixtures {

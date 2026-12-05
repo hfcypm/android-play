@@ -26,10 +26,10 @@
 ### 1.2 指数退避重试与总耗时预算（`WanHttpClient`）
 
 位于 `WanHttpClient.kt` 的底层执行器实现了精细的容错控制：
-- **单次尝试超时**：普通 GET 请求 `8,000 ms`；POST 写操作与认证请求 `10,000 ms`。
-- **全局总预算（Total Budget）**：包含重试等待在内，整次调用最长不超过 `12,000 ms`，防止弱网下无限卡死 UI loading。
-- **幂等重试规则**：**仅对 `GET` 请求**且错误属于瞬态故障（网络断连 `IOException`、超时 `SocketTimeoutException`、服务端 `502 / 503 / 504` 或限流 `429`）执行最多 1 次重试，采用 `200ms * 2^attempt + 随机抖动 (Jitter)` 退避；非幂等的 `POST` 请求（登录、收藏、新增分享）绝不自动重发。
-- **响应体大小硬上限**：流式读取最多 `2 MB`（`MAX_API_BODY_BYTES`），超出立即中断连接并抛出 `WanError.fromStatus(502)`，防止异常网关返回超大响应撑爆内存（OOM）。
+- **`WanHttpClient` 超时与重试预算（`WanHttpClient.kt`）**：
+  - 连接超时 `10,000 ms`，单次读取/写入超时 `15,000 ms`，整次调用含重试的总预算硬上限 `20,000 ms`。
+  - **幂等重试规则**：**仅对 `GET` 请求**且错误属于瞬态故障（`NETWORK` / `TIMEOUT`）执行最多 **2 次**重试，采用 `500ms * 2^(attempt-1) + 0..250ms 随机抖动` 指数退避；非幂等的 `POST` 请求（登录、收藏、新增分享）绝不自动重发。
+  - **响应体大小硬上限**：流式读取最多 `5 MB`（`MAX_UPSTREAM_BYTES`），超出立即中断连接并抛出 `WanError(SERVER)`，防止异常网关返回超大响应撑爆内存（OOM）。
 
 ### 1.3 全链路结构化追踪日志（`RequestTraceInterceptor`）
 

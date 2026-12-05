@@ -1,0 +1,253 @@
+package com.playhm.android.smoke
+
+import android.content.Context
+import android.view.View
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.navigationrail.NavigationRailView
+import com.google.common.truth.Truth.assertThat
+import com.playhm.android.MainActivity
+import com.playhm.android.R
+import com.playhm.android.core.designsystem.R as DesignR
+import com.playhm.android.core.designsystem.view.SpringBottomNavBar
+import com.playhm.android.core.domain.repository.AuthRepository
+import com.playhm.android.core.domain.repository.AuthSessionState
+import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.model.AppSkin
+import com.playhm.android.core.model.MainTab
+import com.playhm.android.core.testing.FakeAuthRepository
+import com.playhm.android.feature.auth.AuthActivity
+import com.playhm.android.feature.lab.LabActivity
+import com.playhm.android.feature.lab.LabTool
+import com.playhm.android.feature.reader.WebDetailActivity
+import com.playhm.android.feature.system.TreeDetailActivity
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
+
+/**
+ * Full-application UI & Navigation Smoke Test Suite powered by Robolectric + Hilt.
+ *
+ * Verifies real XML inflation, ViewBinding wiring, custom View measure/layout, ThemeOverlay
+ * resolution across all 7 holiday skins, phone (`<600dp`) vs tablet (`sw600dp`) adaptive shells,
+ * and every Activity / Fragment entry point in the app without requiring an emulator.
+ */
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@Config(application = HiltTestApplication::class, sdk = [34])
+@LooperMode(LooperMode.Mode.PAUSED)
+class PlayHmAppSmokeTest {
+
+    @get:Rule
+    val hiltRule = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var authRepository: AuthRepository
+
+    private lateinit var appContext: Context
+
+    @Before
+    fun setUp() {
+        hiltRule.inject()
+        appContext = ApplicationProvider.getApplicationContext()
+    }
+
+    @Test
+    fun `smoke 01 - MainActivity launches on phone, renders SpringBottomNavBar, and switches all 5 root tabs`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val bottomNav = activity.findViewById<SpringBottomNavBar>(R.id.bottomNavMain)
+                val navRail = activity.findViewById<NavigationRailView>(R.id.navRailMain)
+                val headerTitle = activity.findViewById<TextView>(R.id.tvMainHeaderTitle)
+
+                assertThat(bottomNav).isNotNull()
+                assertThat(navRail).isNull()
+                assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(DesignR.string.tab_home))
+
+                // Cycle through all 5 primary tabs and verify Fragment attach + header title update
+                val tabExpectations = listOf(
+                    MainTab.PROJECT to DesignR.string.tab_project,
+                    MainTab.OFFICIAL to DesignR.string.tab_official,
+                    MainTab.SYSTEM to DesignR.string.tab_system,
+                    MainTab.MINE to DesignR.string.tab_mine,
+                    MainTab.HOME to DesignR.string.tab_home,
+                )
+
+                for ((tab, expectedTitleRes) in tabExpectations) {
+                    bottomNav.selectTab(tab, animate = false, dispatch = true)
+                    shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                    assertThat(headerTitle.text.toString()).isEqualTo(activity.getString(expectedTitleRes))
+                    val attached = activity.supportFragmentManager.findFragmentByTag(tab.route)
+                    assertThat(attached).isNotNull()
+                    assertThat(attached!!.isHidden).isFalse()
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `smoke 02 - MainActivity uses NavigationRailView layout on sw600dp tablet screen`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val bottomNav = activity.findViewById<SpringBottomNavBar>(R.id.bottomNavMain)
+                val navRail = activity.findViewById<NavigationRailView>(R.id.navRailMain)
+
+                assertThat(bottomNav).isNull()
+                assertThat(navRail).isNotNull()
+
+                navRail.selectedItemId = R.id.nav_system
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                val systemFrag = activity.supportFragmentManager.findFragmentByTag(MainTab.SYSTEM.route)
+                assertThat(systemFrag).isNotNull()
+                assertThat(systemFrag!!.isHidden).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 03 - All 7 holiday skins apply cleanly and render without missing theme attributes`() {
+        for (skin in AppSkin.entries) {
+            runBlocking { settingsRepository.setSkin(skin) }
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    val root = activity.findViewById<View>(R.id.layoutAppRoot)
+                    assertThat(root).isNotNull()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 04 - AuthActivity launches in Guest state and toggles between Login and Register modes`() {
+        (authRepository as? FakeAuthRepository)?.emitSession(AuthSessionState.Unauthenticated)
+
+        val intent = AuthActivity.createIntent(appContext, register = false)
+        ActivityScenario.launch<AuthActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val header = activity.findViewById<TextView>(
+                    com.playhm.android.feature.auth.R.id.tvAuthHeaderTitle,
+                )
+                val switchBtn = activity.findViewById<TextView>(
+                    com.playhm.android.feature.auth.R.id.btnAuthSwitchMode,
+                )
+                val confirmInput = activity.findViewById<View>(
+                    com.playhm.android.feature.auth.R.id.etConfirmPassword,
+                )
+
+                assertThat(header.text.toString()).isEqualTo(activity.getString(DesignR.string.auth_login))
+                assertThat(confirmInput.visibility).isEqualTo(View.GONE)
+
+                // Toggle to Register mode
+                switchBtn.performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                assertThat(header.text.toString()).isEqualTo(activity.getString(DesignR.string.auth_register))
+                assertThat(confirmInput.visibility).isEqualTo(View.VISIBLE)
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 05 - TreeDetailActivity launches for chapter 150 and renders sub-section tabs`() {
+        val intent = TreeDetailActivity.createIntent(appContext, cid = 150L, name = "开发环境")
+        ActivityScenario.launch<TreeDetailActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val titleView = activity.findViewById<TextView>(
+                    com.playhm.android.feature.system.R.id.tvTreeDetailTitle,
+                )
+                val subTabs = activity.findViewById<View>(
+                    com.playhm.android.feature.system.R.id.rvTreeSubTabs,
+                )
+                assertThat(titleView.text.toString()).isEqualTo("开发环境")
+                assertThat(subTabs.visibility).isEqualTo(View.VISIBLE)
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 06 - WebDetailActivity renders sanitized Reader Mode AST and rejects dangerous schemes`() {
+        val validIntent = WebDetailActivity.createIntent(
+            appContext,
+            url = "https://www.wanandroid.com/blog/show/2",
+            title = "Kotlin Smoke Guide",
+        )
+        ActivityScenario.launch<WebDetailActivity>(validIntent).use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val readerScroll = activity.findViewById<ScrollView>(
+                    com.playhm.android.feature.reader.R.id.scrollReaderContent,
+                )
+                val readerTitle = activity.findViewById<TextView>(
+                    com.playhm.android.feature.reader.R.id.tvReaderTitle,
+                )
+                assertThat(readerScroll.visibility).isEqualTo(View.VISIBLE)
+                assertThat(readerTitle.text.toString()).isEqualTo("Kotlin Smoke Guide")
+            }
+        }
+
+        // Dangerous javascript: pseudo-URL must immediately land in INVALID_URL fallback card
+        val invalidIntent = WebDetailActivity.createIntent(
+            appContext,
+            url = "javascript:alert(1)",
+            title = "Evil Link",
+        )
+        ActivityScenario.launch<WebDetailActivity>(invalidIntent).use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val fallbackCard = activity.findViewById<View>(
+                    com.playhm.android.feature.reader.R.id.layoutWebFallbackCard,
+                )
+                assertThat(fallbackCard.visibility).isEqualTo(View.VISIBLE)
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 07 - LabActivity launches index and opens all 9 interactive mini-tools without error`() {
+        // Index screen
+        ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                val title = activity.findViewById<TextView>(
+                    com.playhm.android.feature.lab.R.id.tvLabHeaderTitle,
+                )
+                assertThat(title.text.toString()).isEqualTo(activity.getString(DesignR.string.lab_title))
+            }
+        }
+
+        // Every one of the 9 LabTool mini-apps
+        for (tool in LabTool.entries) {
+            ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext, tool)).use { scenario ->
+                scenario.onActivity { activity ->
+                    shadowOf(android.os.Looper.getMainLooper()).idle()
+                    val title = activity.findViewById<TextView>(
+                        com.playhm.android.feature.lab.R.id.tvLabHeaderTitle,
+                    )
+                    val container = activity.findViewById<android.widget.FrameLayout>(
+                        com.playhm.android.feature.lab.R.id.containerLabScreen,
+                    )
+                    assertThat(title.text.toString()).isEqualTo(activity.getString(tool.titleRes))
+                    assertThat(container.childCount).isEqualTo(1)
+                }
+            }
+        }
+    }
+}
