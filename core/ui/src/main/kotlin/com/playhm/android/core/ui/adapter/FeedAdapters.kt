@@ -162,6 +162,9 @@ class ListFooterAdapter : RecyclerView.Adapter<ListFooterAdapter.ViewHolder>() {
         private val binding: ItemListFooterBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(state: ListFooterState) {
+            val ctx = binding.root.context
+            binding.tvFooterLoadingText.text = ctx.getString(DesignR.string.common_loading)
+            binding.tvFooterNoMore.text = ctx.getString(DesignR.string.list_no_more)
             binding.layoutFooterLoading.isVisible = state == ListFooterState.LOADING
             binding.tvFooterNoMore.isVisible = state == ListFooterState.NO_MORE
         }

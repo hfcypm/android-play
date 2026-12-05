@@ -1,5 +1,6 @@
 package com.playhm.android
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Bundle
@@ -22,6 +23,7 @@ import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.model.AppSkin
+import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.MainTab
 import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.ext.launchOnStarted
@@ -51,8 +53,10 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
 
     private lateinit var binding: ActivityMainBinding
     private var appliedSkin: AppSkin = AppSkin.NONE
+    private var appliedLocaleTags: String = ""
     private var currentTab: MainTab = MainTab.HOME
     private var snapshotCapturedThisTurn: Boolean = false
+    private var handlingExplicitLanguageChange: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -63,6 +67,8 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
         appliedSkin = initialSettings.skin
         PlayHmThemeManager.applyThemeMode(initialSettings.themeMode)
         PlayHmThemeManager.applyLanguageMode(initialSettings.languageMode)
+        PlayHmThemeManager.syncContextResourcesLocale(this, initialSettings.languageMode)
+        appliedLocaleTags = resources.configuration.locales.toLanguageTags()
         theme.applyStyle(PlayHmThemeManager.skinOverlayResId(appliedSkin), true)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -107,6 +113,18 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!::binding.isInitialized) return
+        val newTags = newConfig.locales.toLanguageTags()
+        if (!handlingExplicitLanguageChange && newTags != appliedLocaleTags) {
+            appliedLocaleTags = newTags
+            refreshLocalizedUiInPlace()
+        } else {
+            appliedLocaleTags = newTags
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SELECTED_TAB, currentTab.name)
@@ -120,33 +138,104 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
         action()
     }
 
-    private fun captureRootSnapshotForCrossfade() {
-        if (!::binding.isInitialized) return
-        val root = binding.layoutAppRoot
-        val w = root.width
-        val h = root.height
-        if (w <= 0 || h <= 0) return
-        runCatching {
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            root.draw(canvas)
-            pendingTransitionSnapshot?.recycle()
-            pendingTransitionSnapshot = bitmap
-            pendingTransitionAtMs = SystemClock.uptimeMillis()
+    /**
+     * Updates UI language 100% in-place without Activity or OS Window/Surface recreation:
+     * 1. Mounts an in-window snapshot overlay onto `layoutAppRoot` on the live GPU surface.
+     * 2. Applies `AppCompatDelegate.setApplicationLocales` + syncs `resources.configuration`
+     *    (`android:configChanges="locale|layoutDirection"` keeps the Window alive — zero black flash).
+     * 3. Refreshes header, bottom tab bar, navigation rail, and Fragment views (preserving
+     *    ViewModels and `MineFragment` scroll offset), then smoothly fades out the snapshot overlay.
+     */
+    override fun applyLanguageInPlace(mode: LanguageMode) {
+        val overlaySnapshot = captureLiveBitmap()
+        val overlayView = overlaySnapshot?.let { mountInPlaceCrossfadeOverlay(it) }
+
+        handlingExplicitLanguageChange = true
+        try {
+            PlayHmThemeManager.applyLanguageMode(mode)
+            PlayHmThemeManager.syncContextResourcesLocale(this, mode)
+            appliedLocaleTags = resources.configuration.locales.toLanguageTags()
+            refreshLocalizedUiInPlace()
+        } finally {
+            handlingExplicitLanguageChange = false
+        }
+
+        if (overlayView != null && overlaySnapshot != null) {
+            binding.layoutAppRoot.doOnPreDraw {
+                overlayView.animate()
+                    .alpha(0f)
+                    .setDuration(IN_PLACE_LANGUAGE_FADE_MS)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction {
+                        binding.layoutAppRoot.removeView(overlayView)
+                        if (!overlaySnapshot.isRecycled) {
+                            overlaySnapshot.recycle()
+                        }
+                    }
+                    .start()
+            }
         }
     }
 
-    private fun attachPendingTransitionCrossfadeIfAny() {
-        val snapshot = pendingTransitionSnapshot ?: return
-        pendingTransitionSnapshot = null
-        val ageMs = SystemClock.uptimeMillis() - pendingTransitionAtMs
-        if (snapshot.isRecycled || ageMs > MAX_SNAPSHOT_AGE_MS) {
-            if (!snapshot.isRecycled) snapshot.recycle()
-            return
+    private fun refreshLocalizedUiInPlace() {
+        binding.tvMainHeaderTitle.setText(tabTitleRes(currentTab))
+        binding.bottomNavMain?.refreshLocalizedLabels()
+        binding.navRailMain?.menu?.let { menu ->
+            MainTab.entries.forEach { tab ->
+                menu.findItem(tabMenuId(tab))?.setTitle(tabTitleRes(tab))
+            }
         }
 
+        val fm = supportFragmentManager
+        if (fm.isStateSaved) return
+
+        val mineFragment = fm.findFragmentByTag(MainTab.MINE.route) as? MineFragment
+        val savedMineScrollY = mineFragment?.snapshotScrollPosition()
+        if (savedMineScrollY != null && savedMineScrollY > 0) {
+            mineFragment.scheduleScrollPositionRestore(savedMineScrollY)
+        }
+
+        val detachTx = fm.beginTransaction().setReorderingAllowed(true)
+        val attachedTabs = mutableListOf<Pair<MainTab, Fragment>>()
+        MainTab.entries.forEach { tab ->
+            val fragment = fm.findFragmentByTag(tab.route)
+            if (fragment != null && !fragment.isDetached) {
+                attachedTabs += tab to fragment
+                detachTx.detach(fragment)
+            }
+        }
+        if (attachedTabs.isEmpty()) return
+        detachTx.commitNowAllowingStateLoss()
+
+        val attachTx = fm.beginTransaction().setReorderingAllowed(true)
+        attachedTabs.forEach { (tab, fragment) ->
+            attachTx.attach(fragment)
+            if (tab != currentTab) {
+                attachTx.hide(fragment)
+            } else {
+                attachTx.show(fragment)
+            }
+        }
+        attachTx.commitNowAllowingStateLoss()
+    }
+
+    private fun captureLiveBitmap(): Bitmap? {
+        if (!::binding.isInitialized) return null
+        val root = binding.layoutAppRoot
+        val w = root.width
+        val h = root.height
+        if (w <= 0 || h <= 0) return null
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            root.draw(canvas)
+            bitmap
+        }.getOrNull()
+    }
+
+    private fun mountInPlaceCrossfadeOverlay(bitmap: Bitmap): ImageView {
         val overlay = ImageView(this).apply {
-            setImageBitmap(snapshot)
+            setImageBitmap(bitmap)
             scaleType = ImageView.ScaleType.FIT_XY
             isClickable = false
             isFocusable = false
@@ -158,6 +247,26 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
             )
         }
         binding.layoutAppRoot.addView(overlay)
+        return overlay
+    }
+
+    private fun captureRootSnapshotForCrossfade() {
+        val bitmap = captureLiveBitmap() ?: return
+        pendingTransitionSnapshot?.recycle()
+        pendingTransitionSnapshot = bitmap
+        pendingTransitionAtMs = SystemClock.uptimeMillis()
+    }
+
+    private fun attachPendingTransitionCrossfadeIfAny() {
+        val snapshot = pendingTransitionSnapshot ?: return
+        pendingTransitionSnapshot = null
+        val ageMs = SystemClock.uptimeMillis() - pendingTransitionAtMs
+        if (snapshot.isRecycled || ageMs > MAX_SNAPSHOT_AGE_MS) {
+            if (!snapshot.isRecycled) snapshot.recycle()
+            return
+        }
+
+        val overlay = mountInPlaceCrossfadeOverlay(snapshot)
         binding.layoutAppRoot.doOnPreDraw {
             overlay.animate()
                 .alpha(0f)
@@ -280,6 +389,7 @@ class MainActivity : AppCompatActivity(), PlayHmNavigator {
 
     companion object {
         private const val KEY_SELECTED_TAB = "key_selected_tab"
+        private const val IN_PLACE_LANGUAGE_FADE_MS = 180L
         private const val CROSSFADE_DURATION_MS = 220L
         private const val MAX_SNAPSHOT_AGE_MS = 2_500L
 

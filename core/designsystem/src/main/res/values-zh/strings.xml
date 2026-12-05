@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1:1 Chinese strings ported from next-play-hm/src/i18n/messages/zh.ts -->
+    <string name="app_name">PlayHM</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">博文</string>
+    <string name="tab_project">项目</string>
+    <string name="tab_official">公众号</string>
+    <string name="tab_system">体系</string>
+    <string name="tab_mine">我</string>
+
+    <!-- Common -->
+    <string name="common_loading">加载中…</string>
+    <string name="common_retry">重试</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_confirm">确定</string>
+    <string name="common_refresh">刷新</string>
+    <string name="common_official_site">玩 Android 官网 ↗</string>
+    <string name="common_study_only">© 2026 PlayHM · 仅供学习交流</string>
+
+    <!-- List -->
+    <string name="list_no_more">— 已经到底了 —</string>
+
+    <!-- Home / Project / Official / System -->
+    <string name="home_load_failed">加载失败</string>
+    <string name="project_load_tabs_failed">分类加载失败</string>
+    <string name="official_title">公众号</string>
+    <string name="system_title">体系</string>
+    <string name="system_no_sections">该目录下暂无子分类</string>
+
+    <!-- Mine -->
+    <string name="mine_title">我的</string>
+    <string name="mine_not_logged_in">未登录</string>
+    <string name="mine_login_hint">登录后同步你的积分与收藏</string>
+    <string name="mine_go_login">去登录</string>
+    <string name="mine_stat_coin">积分</string>
+    <string name="mine_stat_level">等级</string>
+    <string name="mine_stat_rank">排名</string>
+    <string name="mine_setting_language">语言</string>
+    <string name="mine_setting_theme">主题</string>
+    <string name="mine_setting_lab">实验室（9 个鸿蒙练习页）</string>
+    <string name="mine_logout">退出登录</string>
+    <string name="mine_logout_confirm">确定退出当前账号？</string>
+
+    <!-- Mine Coin Overview -->
+    <string name="mine_coin_title">积分概览</string>
+    <string name="mine_coin_week_gain">近 7 天 %1$s</string>
+    <string name="mine_coin_week_empty">近 7 天暂无积分变动</string>
+    <string name="mine_coin_detail_expand">查看明细</string>
+    <string name="mine_coin_detail_collapse">收起明细</string>
+    <string name="mine_coin_empty">暂无积分记录</string>
+    <string name="mine_coin_unknown_reason">积分变动</string>
+    <string name="mine_load_more">加载更多</string>
+
+    <!-- Mine Coin Leaderboard -->
+    <string name="mine_coin_rank_expand">排行榜</string>
+    <string name="mine_coin_rank_collapse">收起排行榜</string>
+    <string name="mine_coin_rank_empty">暂无排行数据</string>
+    <string name="mine_coin_rank_mine">我的排名：第 %1$d 名</string>
+    <string name="mine_coin_rank_me">我</string>
+    <string name="mine_coin_rank_daily_note">积分与排名每天更新</string>
+
+    <!-- Mine Content Tabs -->
+    <string name="mine_tab_collect">收藏</string>
+    <string name="mine_tab_shares">我的分享</string>
+    <string name="mine_tab_history">足迹</string>
+    <string name="mine_collect_empty">还没有收藏文章</string>
+    <string name="mine_shares_empty">还没有分享过文章</string>
+    <string name="mine_history_empty">暂无浏览记录</string>
+    <string name="mine_article_total">共 %1$d 篇</string>
+    <string name="mine_history_total">共 %1$d 条</string>
+    <string name="mine_history_clear">清空</string>
+    <string name="mine_history_clear_confirm">确定清空全部浏览记录？</string>
+    <string name="mine_history_remove">删除这条记录</string>
+    <string name="mine_sync_hint">登录后同步收藏、分享与积分</string>
+
+    <!-- Mine Collect & Share Management -->
+    <string name="mine_collect_filter_placeholder">搜索已加载的收藏</string>
+    <string name="mine_collect_filter_clear">清空搜索</string>
+    <string name="mine_collect_filter_result">匹配 %1$d 条 / 已加载 %2$d 条</string>
+    <string name="mine_collect_filter_empty">没有匹配的收藏</string>
+    <string name="mine_uncollect">取消收藏</string>
+    <string name="mine_uncollect_confirm">确定取消收藏这篇文章？</string>
+    <string name="mine_uncollect_success">已取消收藏</string>
+    <string name="mine_share_add">新增分享</string>
+    <string name="mine_share_add_title">新增分享</string>
+    <string name="mine_share_add_hint">CSDN、简书等链接会直接通过审核；其余链接只在自己的分享列表可见</string>
+    <string name="mine_share_title_label">标题</string>
+    <string name="mine_share_link_label">链接</string>
+    <string name="mine_share_title_placeholder">文章标题</string>
+    <string name="mine_share_link_placeholder">https://example.com/article</string>
+    <string name="mine_share_submit">提交</string>
+    <string name="mine_share_title_required">请输入标题</string>
+    <string name="mine_share_link_invalid">请输入 http(s) 链接</string>
+    <string name="mine_share_add_success">已提交分享</string>
+    <string name="mine_share_delete">删除这条分享</string>
+    <string name="mine_share_delete_confirm">确定删除这条分享？</string>
+    <string name="mine_share_delete_success">已删除分享</string>
+
+    <!-- Mine Reading Stats -->
+    <string name="mine_read_title">阅读统计</string>
+    <string name="mine_read_today">今日 %1$d 篇</string>
+    <string name="mine_read_week">近 7 天 %1$d 篇</string>
+
+    <!-- Theme & Language -->
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">普通模式</string>
+    <string name="theme_dark">夜间模式</string>
+
+    <string name="language_system">跟随系统</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+    <string name="language_changed_toast">语言已切换</string>
+
+    <!-- Holiday Skins -->
+    <string name="skins_title">节日皮肤</string>
+    <string name="skins_subtitle">点一下，全站生效</string>
+    <string name="skins_none">原版</string>
+    <string name="skins_none_desc">鸿蒙 PlayHM 默认配色</string>
+    <string name="skins_spring_festival">春节</string>
+    <string name="skins_spring_festival_desc">朱红鎏金 · 灯笼高挂</string>
+    <string name="skins_christmas">圣诞</string>
+    <string name="skins_christmas_desc">松绿雪夜 · 彩灯飘雪</string>
+    <string name="skins_halloween">万圣节</string>
+    <string name="skins_halloween_desc">南瓜夜 · 蝙蝠月影</string>
+    <string name="skins_mid_autumn">中秋</string>
+    <string name="skins_mid_autumn_desc">月白桂影 · 孔明灯</string>
+    <string name="skins_qixi">七夕</string>
+    <string name="skins_qixi_desc">星河鹊桥 · 繁星</string>
+    <string name="skins_duanwu">端午</string>
+    <string name="skins_duanwu_desc">青竹粽香 · 艾草</string>
+
+    <!-- Login & Register -->
+    <string name="login_title">登录</string>
+    <string name="login_username_hint">用户名</string>
+    <string name="login_password_hint">密码</string>
+    <string name="login_submit">登录</string>
+    <string name="login_to_register">没有账号？去注册</string>
+    <string name="login_success">登录成功</string>
+    <string name="login_already_logged">已登录，即将返回</string>
+
+    <string name="register_title">注册</string>
+    <string name="register_username_hint">用户名</string>
+    <string name="register_password_hint">密码</string>
+    <string name="register_confirm_hint">确认密码</string>
+    <string name="register_submit">注册</string>
+    <string name="register_to_login">已有账号？去登录</string>
+    <string name="register_success">注册成功</string>
+
+    <!-- Errors -->
+    <string name="error_username_short">用户名至少 3 个字符</string>
+    <string name="error_password_short">密码至少 6 位</string>
+    <string name="error_password_mismatch">两次输入的密码不一致</string>
+    <string name="error_network_generic">网络开小差了，请稍后重试</string>
+    <string name="error_kind_network">网络连接失败，请检查网络后重试</string>
+    <string name="error_kind_timeout">请求超时，请稍后重试</string>
+    <string name="error_kind_server">服务器开小差了，请稍后重试</string>
+    <string name="error_kind_client">请求出错，请稍后重试</string>
+    <string name="error_kind_parse">数据加载异常，请稍后重试</string>
+    <string name="error_boundary_title">页面出错了</string>
+    <string name="error_boundary_hint">刷新重试，或稍后再来</string>
+    <string name="error_detail_label">详细信息: %1$s</string>
+
+    <!-- Web / Article Detail -->
+    <string name="web_detail_open_external">在浏览器中打开</string>
+    <string name="web_detail_blocked_title">页面打不开了</string>
+    <string name="web_detail_blocked_hint">该站点不允许内嵌展示，可尝试在浏览器中打开</string>
+    <string name="web_detail_reload">重新加载</string>
+    <string name="web_detail_back">返回</string>
+    <string name="web_detail_font_small">小</string>
+    <string name="web_detail_font_medium">中</string>
+    <string name="web_detail_font_large">大</string>
+
+    <!-- Lab -->
+    <string name="lab_title">实验室</string>
+    <string name="lab_subtitle">鸿蒙练习页的 Android 原生复刻合集</string>
+    <string name="lab_calculator">计算器</string>
+    <string name="lab_calculator_desc">四则运算计算器</string>
+    <string name="lab_calc_title">计算器</string>
+    <string name="lab_calc_desc">四则运算计算器</string>
+    <string name="lab_pixel_convert">尺寸转换</string>
+    <string name="lab_pixel_convert_desc">px / dp / vw 换算工具</string>
+    <string name="lab_pixel_title">尺寸转换</string>
+    <string name="lab_pixel_desc">px / vp / fp / lpx 换算工具</string>
+    <string name="lab_province_city">省市联动</string>
+    <string name="lab_province_city_desc">省市级联选择器</string>
+    <string name="lab_province_title">省市联动</string>
+    <string name="lab_province_desc">省市级联选择器</string>
+    <string name="lab_lucky_draw">幸运抽奖</string>
+    <string name="lab_lucky_draw_desc">抽奖转盘动画演示</string>
+    <string name="lab_lucky_title">幸运抽奖</string>
+    <string name="lab_lucky_desc">抽奖转盘动画演示</string>
+    <string name="lab_todo_list">待做列表</string>
+    <string name="lab_todo_list_desc">本地待办的增删管理</string>
+    <string name="lab_todo_title">待做列表</string>
+    <string name="lab_todo_desc">本地待办的增删管理</string>
+    <string name="lab_goal_manager">目标管理</string>
+    <string name="lab_goal_manager_desc">目标进度管理</string>
+    <string name="lab_goals_title">目标管理</string>
+    <string name="lab_goals_desc">目标进度管理</string>
+    <string name="lab_swiper">轮播图</string>
+    <string name="lab_swiper_desc">Swiper 轮播示例</string>
+    <string name="lab_swiper_title">轮播图</string>
+    <string name="lab_nav">导航示例</string>
+    <string name="lab_nav_desc">嵌套路由栈、拦截与跨级回传演示</string>
+    <string name="lab_nav_title">导航示例</string>
+    <string name="lab_net_test">网络测试</string>
+    <string name="lab_net_test_desc">httpbin 接口连通性演示</string>
+    <string name="lab_net_title">网络测试</string>
+    <string name="lab_net_desc">httpbin 接口连通性演示</string>
+    <string name="lab_run_get">GET 原始响应</string>
+    <string name="lab_run_get_typed">GET 泛型解析</string>
+    <string name="lab_run_post">POST JSON</string>
+
+    <!-- Navigation & UI Aliases -->
+    <string name="nav_back">返回</string>
+    <string name="auth_login">登录</string>
+    <string name="auth_register">注册</string>
+    <string name="auth_signing_in">登录中…</string>
+    <string name="auth_registering">注册中…</string>
+    <string name="auth_username_placeholder">请输入用户名（至少 3 位）</string>
+    <string name="auth_password_placeholder">请输入密码（至少 6 位）</string>
+    <string name="auth_confirm_password_placeholder">请再次确认密码</string>
+    <string name="auth_switch_to_register">没有账号？去注册</string>
+    <string name="auth_switch_to_login">已有账号？去登录</string>
+    <string name="auth_username_too_short">用户名至少 3 个字符</string>
+    <string name="auth_password_too_short">密码至少 6 位</string>
+    <string name="auth_password_mismatch">两次输入的密码不一致</string>
+    <string name="auth_login_success">登录成功</string>
+    <string name="auth_register_success">注册成功</string>
+
+    <string name="web_detail_default_title">文章详情</string>
+    <string name="web_reload">重新加载</string>
+    <string name="web_font_size">字号缩放</string>
+    <string name="web_font_small">小号 (90%)</string>
+    <string name="web_font_normal">标准 (100%)</string>
+    <string name="web_font_large">大号 (120%)</string>
+    <string name="web_open_external">在浏览器中打开</string>
+    <string name="web_embed_hint">该站点不允许内嵌展示，可尝试在浏览器中打开</string>
+    <string name="web_invalid_url">无效的文章链接</string>
+
+    <string name="mine_coins">积分</string>
+    <string name="mine_level">等级</string>
+    <string name="mine_rank">排名</string>
+    <string name="mine_not_signed_in">未登录</string>
+    <string name="mine_sign_in_hint">登录后同步收藏、分享与积分</string>
+    <string name="mine_sign_in">去登录</string>
+    <string name="mine_coin_trend_7d">近 7 天积分趋势</string>
+    <string name="mine_coin_history">积分明细</string>
+    <string name="mine_coin_rank_title">积分排行榜</string>
+    <string name="mine_coin_my_rank">我的排名</string>
+    <string name="mine_no_coin_records">暂无积分变动记录</string>
+    <string name="mine_read_stats_title">阅读统计</string>
+    <string name="mine_read_today_label">今日阅读</string>
+    <string name="mine_read_7d">近 7 天</string>
+    <string name="mine_tab_share">我的分享</string>
+    <string name="mine_search_placeholder">搜索已加载的收藏</string>
+    <string name="mine_clear_history">清空足迹</string>
+    <string name="mine_clear_history_title">清空浏览记录</string>
+    <string name="mine_clear_history_message">确定清空全部本地浏览足迹？</string>
+    <string name="mine_delete">删除</string>
+    <string name="mine_uncollect_title">取消收藏</string>
+    <string name="mine_uncollect_message">确定取消收藏这篇文章？</string>
+    <string name="mine_uncollected">已取消收藏</string>
+    <string name="mine_share_added">已提交分享</string>
+    <string name="mine_share_invalid_link">请输入合法的 http(s) 链接</string>
+    <string name="mine_share_delete_title">删除分享</string>
+    <string name="mine_share_delete_message">确定删除这条分享？</string>
+    <string name="mine_share_deleted">已删除分享</string>
+    <string name="mine_sign_in_for_collect">登录后可查看与同步收藏文章</string>
+    <string name="mine_sign_in_for_share">登录后可管理个人分享文章</string>
+    <string name="mine_no_collects">还没有收藏文章</string>
+    <string name="mine_no_search_results">没有匹配的收藏</string>
+    <string name="mine_no_shares">还没有分享过文章</string>
+    <string name="mine_no_history">暂无浏览记录</string>
+    <string name="mine_view_all_count">查看全部 (%1$d)</string>
+    <string name="mine_collapse">收起</string>
+    <string name="mine_logout_confirm_title">退出登录</string>
+    <string name="mine_logout_confirm_message">确定退出当前账号？</string>
+    <string name="mine_logout_success">已退出登录</string>
+    <string name="mine_lab_entry">功能实验室</string>
+    <string name="mine_lab_desc">9 个鸿蒙练习页的原生 Android 复刻</string>
+
+    <string name="settings_language">界面语言</string>
+    <string name="settings_lang_system">跟随系统</string>
+    <string name="settings_lang_zh">简体中文</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_theme">外观模式</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_skin">节日皮肤</string>
+    <string name="settings_skin_subtitle">点一下，全站生效</string>
+    <string name="skin_none_name">原版</string>
+    <string name="skin_none_desc">PlayHM 经典红</string>
+    <string name="skin_spring_name">春节</string>
+    <string name="skin_spring_desc">朱红鎏金 · 灯笼</string>
+    <string name="skin_christmas_name">圣诞</string>
+    <string name="skin_christmas_desc">松绿雪夜 · 彩灯</string>
+    <string name="skin_halloween_name">万圣节</string>
+    <string name="skin_halloween_desc">南瓜夜 · 蝙蝠月影</string>
+    <string name="skin_mid_autumn_name">中秋</string>
+    <string name="skin_mid_autumn_desc">月白桂影 · 孔明灯</string>
+    <string name="skin_qixi_name">七夕</string>
+    <string name="skin_qixi_desc">星河鹊桥 · 繁星</string>
+    <string name="skin_duanwu_name">端午</string>
+    <string name="skin_duanwu_desc">青竹粽香 · 艾草</string>
+</resources>
