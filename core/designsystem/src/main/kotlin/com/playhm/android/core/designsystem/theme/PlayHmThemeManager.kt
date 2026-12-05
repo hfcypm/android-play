@@ -47,7 +47,8 @@ object PlayHmThemeManager {
         } else {
             LocaleListCompat.forLanguageTags(mode.languageTag)
         }
-        if (AppCompatDelegate.getApplicationLocales() != targetLocales) {
+        val currentLocales = AppCompatDelegate.getApplicationLocales()
+        if (currentLocales.toLanguageTags() != targetLocales.toLanguageTags()) {
             AppCompatDelegate.setApplicationLocales(targetLocales)
         }
     }

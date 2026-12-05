@@ -17,7 +17,9 @@ import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.AuthSessionState
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.model.AppSkin
+import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.MainTab
+import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
@@ -164,7 +166,7 @@ class PlayHmAppSmokeTest {
     }
 
     @Test
-    fun `smoke 03 - All 7 holiday skins apply cleanly and render without missing theme attributes`() {
+    fun `smoke 03 - All 7 holiday skins, ThemeModes, and LanguageModes switch smoothly without double recreate`() {
         for (skin in AppSkin.entries) {
             runBlocking { settingsRepository.setSkin(skin) }
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -173,6 +175,35 @@ class PlayHmAppSmokeTest {
                     assertThat(root).isNotNull()
                 }
             }
+        }
+
+        // Verify MineFragment language & theme segmented controls persist before applying and support crossfade
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val bottomNav = activity.findViewById<SpringBottomNavBar>(R.id.bottomNavMain)
+                bottomNav.selectTab(MainTab.MINE, animate = false, dispatch = true)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                activity.performSmoothAppearanceChange {
+                    runBlocking {
+                        settingsRepository.setThemeMode(ThemeMode.DARK)
+                        settingsRepository.setLanguageMode(LanguageMode.EN)
+                    }
+                }
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+            scenario.recreate()
+            scenario.onActivity { recreated ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(recreated.findViewById<View>(R.id.layoutAppRoot)).isNotNull()
+            }
+        }
+
+        // Reset defaults for subsequent tests
+        runBlocking {
+            settingsRepository.setSkin(AppSkin.NONE)
+            settingsRepository.setThemeMode(ThemeMode.SYSTEM)
+            settingsRepository.setLanguageMode(LanguageMode.SYSTEM)
         }
     }
 

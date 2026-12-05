@@ -62,10 +62,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 enum class MineContentTab {
@@ -130,9 +132,14 @@ class MineViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val internalState = MutableStateFlow(MineInternalState())
+    private var lastAutoRefreshMs: Long = 0L
 
     private val _events = Channel<MineUiEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    private val currentSettingsSnapshot: UserSettings =
+        runCatching { runBlocking { settingsRepository.userSettings.first() } }
+            .getOrDefault(UserSettings())
 
     val uiState: StateFlow<MineUiState> = combine(
         authRepository.sessionState,
@@ -154,14 +161,22 @@ class MineViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = MineUiState(),
+        initialValue = MineUiState(
+            session = authRepository.sessionState.value,
+            settings = currentSettingsSnapshot,
+        ),
     )
 
     init {
-        refreshProfileAndAuthedData()
+        refreshProfileAndAuthedData(force = true)
     }
 
-    fun refreshProfileAndAuthedData() {
+    fun refreshProfileAndAuthedData(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastAutoRefreshMs < AUTO_REFRESH_COOLDOWN_MS) {
+            return
+        }
+        lastAutoRefreshMs = now
         viewModelScope.launch {
             val result = authRepository.refreshUserInfo()
             if (result is AppResult.Success && result.data != null) {
@@ -448,19 +463,22 @@ class MineViewModel @Inject constructor(
         }
     }
 
-    fun setThemeMode(mode: ThemeMode) {
+    fun setThemeMode(mode: ThemeMode, onPersisted: (() -> Unit)? = null) {
         viewModelScope.launch {
             settingsRepository.setThemeMode(mode)
+            onPersisted?.invoke()
         }
     }
 
-    fun setLanguageMode(mode: LanguageMode) {
+    fun setLanguageMode(mode: LanguageMode, onPersisted: (() -> Unit)? = null) {
         viewModelScope.launch {
             settingsRepository.setLanguageMode(mode)
+            onPersisted?.invoke()
         }
     }
 
     fun setSkin(skin: AppSkin) {
+        if (skin == uiState.value.settings.skin) return
         viewModelScope.launch {
             settingsRepository.setSkin(skin)
         }
@@ -494,6 +512,7 @@ class MineViewModel @Inject constructor(
 
     companion object {
         const val PREVIEW_COUNT = 5
+        private const val AUTO_REFRESH_COOLDOWN_MS = 10_000L
     }
 }
 
@@ -504,6 +523,7 @@ class MineFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: MineViewModel by viewModels()
+    private var renderedSkinKey: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -511,6 +531,7 @@ class MineFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View {
         _binding = FragmentMineBinding.inflate(inflater, container, false)
+        renderedSkinKey = null
         return binding.root
     }
 
@@ -525,7 +546,15 @@ class MineFragment : Fragment() {
                 renderCoinCard(state)
                 renderReadingStats(state)
                 renderContentCard(state)
-                renderSkinSwatches(state.settings.skin)
+                binding.segmentedLanguage.selectKey(state.settings.languageMode, animate = false)
+                binding.segmentedTheme.selectKey(state.settings.themeMode, animate = false)
+                binding.segmentedMineContent.selectKey(state.internal.activeTab, animate = false)
+                val nextSkinKey =
+                    "${state.settings.skin.name}_${resources.configuration.uiMode}_${resources.configuration.screenWidthDp}"
+                if (renderedSkinKey != nextSkinKey) {
+                    renderedSkinKey = nextSkinKey
+                    renderSkinSwatches(state.settings.skin)
+                }
             }
         }
 
@@ -542,7 +571,7 @@ class MineFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshProfileAndAuthedData()
+        viewModel.refreshProfileAndAuthedData(force = false)
     }
 
     private fun setupStaticControls() {
@@ -620,8 +649,17 @@ class MineFragment : Fragment() {
             ),
             selectedKey = currentSettings.languageMode,
             onSelected = { mode ->
-                PlayHmThemeManager.applyLanguageMode(mode)
-                viewModel.setLanguageMode(mode)
+                if (mode == viewModel.uiState.value.settings.languageMode) return@setSegments
+                viewModel.setLanguageMode(mode) {
+                    val hostNav = context?.findNavigator()
+                    if (hostNav != null) {
+                        hostNav.performSmoothAppearanceChange {
+                            PlayHmThemeManager.applyLanguageMode(mode)
+                        }
+                    } else {
+                        PlayHmThemeManager.applyLanguageMode(mode)
+                    }
+                }
             },
         )
 
@@ -633,8 +671,17 @@ class MineFragment : Fragment() {
             ),
             selectedKey = currentSettings.themeMode,
             onSelected = { mode ->
-                PlayHmThemeManager.applyThemeMode(mode)
-                viewModel.setThemeMode(mode)
+                if (mode == viewModel.uiState.value.settings.themeMode) return@setSegments
+                viewModel.setThemeMode(mode) {
+                    val hostNav = context?.findNavigator()
+                    if (hostNav != null) {
+                        hostNav.performSmoothAppearanceChange {
+                            PlayHmThemeManager.applyThemeMode(mode)
+                        }
+                    } else {
+                        PlayHmThemeManager.applyThemeMode(mode)
+                    }
+                }
             },
         )
 
