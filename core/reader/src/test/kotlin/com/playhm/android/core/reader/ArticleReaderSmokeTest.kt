@@ -60,7 +60,11 @@ class ArticleReaderSmokeTest {
             .followRedirects(false)
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
-            .dns(Dns { listOf(loopback) })
+            .dns(
+                object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> = listOf(loopback)
+                },
+            )
             .build()
 
         return DefaultArticleReaderExtractor(
