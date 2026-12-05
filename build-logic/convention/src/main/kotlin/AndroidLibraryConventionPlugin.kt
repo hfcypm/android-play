@@ -1,4 +1,4 @@
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.playhm.android.buildlogic.AndroidBuildConfig
 import com.playhm.android.buildlogic.configureKotlinAndroid
 import com.playhm.android.buildlogic.libs
@@ -22,12 +22,10 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 if (file("consumer-rules.pro").exists()) {
                     defaultConfig.consumerProguardFiles("consumer-rules.pro")
                 }
-                testOptions {
-                    animationsDisabled = true
-                    unitTests {
-                        isIncludeAndroidResources = true
-                        isReturnDefaultValues = true
-                    }
+                testOptions.animationsDisabled = true
+                testOptions.unitTests {
+                    isIncludeAndroidResources = true
+                    isReturnDefaultValues = true
                 }
             }
 
