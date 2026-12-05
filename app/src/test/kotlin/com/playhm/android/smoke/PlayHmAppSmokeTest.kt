@@ -193,7 +193,7 @@ class PlayHmAppSmokeTest {
         ActivityScenario.launch<WebDetailActivity>(validIntent).use { scenario ->
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val readerScroll = activity.findViewById<ScrollView>(
+                val readerScroll = activity.findViewById<NestedScrollView>(
                     com.playhm.android.feature.reader.R.id.scrollReaderContent,
                 )
                 val readerTitle = activity.findViewById<TextView>(

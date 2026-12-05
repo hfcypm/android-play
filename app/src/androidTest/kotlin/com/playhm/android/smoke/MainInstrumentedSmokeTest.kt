@@ -62,7 +62,12 @@ object InstrumentedSmokeTestModule {
     @Provides @Singleton fun provideSettingsRepository(): SettingsRepository = FakeSettingsRepository()
     @Provides @Singleton fun provideNetTestRepository(): NetTestRepository = FakeNetTestRepository()
     @Provides @Singleton fun provideReaderExtractor(): ArticleReaderExtractor =
-        ArticleReaderExtractor { _, _ -> ReaderExtractResult.Fallback("instrumented-smoke") }
+        object : ArticleReaderExtractor {
+            override suspend fun extractArticle(
+                url: String,
+                forceRefresh: Boolean,
+            ): ReaderExtractResult = ReaderExtractResult.Fallback("instrumented-smoke")
+        }
 }
 
 /**

@@ -10,8 +10,7 @@ import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.UserSettings
 import com.playhm.android.core.network.client.WanHttpClient
-import com.playhm.android.core.network.dto.ArticleDto
-import com.playhm.android.core.network.dto.PageDto
+import com.playhm.android.core.network.dto.ArticlePageDto
 import com.playhm.android.core.network.dto.UserDto
 import com.playhm.android.core.network.interceptor.RequestTraceInterceptor
 import com.playhm.android.core.network.interceptor.WanSessionCookieInterceptor
@@ -130,7 +129,7 @@ class WanHttpClientSmokeTest {
                 .setBody("""{"errorCode":0,"errorMsg":"","data":{"curPage":1,"datas":[{"id":101,"title":"Smoke Article","link":"https://www.wanandroid.com/a"}],"over":true,"total":1}}"""),
         )
         val page = client.requestData(
-            serializer = PageDto.serializer(ArticleDto.serializer()),
+            serializer = ArticlePageDto.serializer(),
             path = "/article/list/0/json",
         )
         assertEquals(1, page.datas.size)
