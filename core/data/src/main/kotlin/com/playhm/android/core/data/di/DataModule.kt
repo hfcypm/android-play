@@ -8,6 +8,7 @@ import com.playhm.android.core.data.repository.DefaultNetTestRepository
 import com.playhm.android.core.data.repository.DefaultOfficialRepository
 import com.playhm.android.core.data.repository.DefaultProjectRepository
 import com.playhm.android.core.data.repository.DefaultSettingsRepository
+import com.playhm.android.core.data.repository.DefaultStockFlashRepository
 import com.playhm.android.core.data.repository.DefaultSystemRepository
 import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.HistoryRepository
@@ -17,6 +18,7 @@ import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.domain.repository.StockFlashRepository
 import com.playhm.android.core.domain.repository.SystemRepository
 import dagger.Binds
 import dagger.Module
@@ -63,4 +65,8 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindNetTestRepository(impl: DefaultNetTestRepository): NetTestRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStockFlashRepository(impl: DefaultStockFlashRepository): StockFlashRepository
 }

@@ -19,6 +19,7 @@ import com.playhm.android.core.domain.repository.HttpBinTypedEcho
 import com.playhm.android.core.domain.repository.MineRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.domain.repository.StockFlashRepository
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.Article
 import com.playhm.android.core.model.CoinRankEntry
@@ -28,9 +29,11 @@ import com.playhm.android.core.model.HistoryEntry
 import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.StockFlashPage
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.User
 import com.playhm.android.core.model.UserSettings
+import com.playhm.android.core.network.client.StockFlashNetworkDataSource
 import com.playhm.android.core.network.client.WanHttpClient
 import com.playhm.android.core.network.dto.CoinPageDto
 import com.playhm.android.core.network.dto.CoinRankPageDto
@@ -431,3 +434,22 @@ class DefaultNetTestRepository @Inject constructor(
             HttpBinRawEcho(status = raw.status, costMs = raw.costMs, body = raw.text)
         }
 }
+
+@Singleton
+class DefaultStockFlashRepository @Inject constructor(
+    private val dataSource: StockFlashNetworkDataSource,
+) : StockFlashRepository {
+
+    override suspend fun getFlashPage(
+        page: Int,
+        cursor: String,
+        pageSize: Int,
+    ): AppResult<StockFlashPage> = runWanCatching {
+        dataSource.fetchFlashPage(
+            page = page,
+            cursor = cursor,
+            pageSize = pageSize,
+        )
+    }
+}
+

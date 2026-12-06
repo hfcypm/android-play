@@ -25,6 +25,8 @@ import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
 import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
+import com.playhm.android.feature.lab.StockFlashDetailActivity
+import com.playhm.android.feature.lab.StockFlashListActivity
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -328,14 +330,23 @@ class PlayHmAppSmokeTest {
     }
 
     @Test
-    fun `smoke 07 - LabActivity launches index and opens all 9 interactive mini-tools without error`() {
-        // Index screen
+    fun `smoke 07 - LabActivity launches index with A-Share 24h Flash entry and opens all mini-tools`() {
+        // Index screen + verify A-Share 24h Flash card launches StockFlashListActivity
         ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
             scenario.onActivity { activity ->
                 val title = activity.findViewById<TextView>(
                     com.playhm.android.feature.lab.R.id.tvLabHeaderTitle,
                 )
                 assertThat(title.text.toString()).isEqualTo(activity.getString(DesignR.string.lab_title))
+
+                val flashCard = activity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.cardLabStockFlashEntry,
+                )
+                assertThat(flashCard).isNotNull()
+                flashCard.performClick()
+                val nextIntent = shadowOf(activity).nextStartedActivity
+                assertThat(nextIntent).isNotNull()
+                assertThat(nextIntent.component?.className).isEqualTo(StockFlashListActivity::class.java.name)
             }
         }
 
@@ -352,6 +363,51 @@ class PlayHmAppSmokeTest {
                     )
                     assertThat(title.text.toString()).isEqualTo(activity.getString(tool.titleRes))
                     assertThat(container.childCount).isEqualTo(1)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 08 - StockFlashListActivity loads 30 items per page and opens StockFlashDetailActivity with title and content`() {
+        ActivityScenario.launch<StockFlashListActivity>(StockFlashListActivity.createIntent(appContext)).use { scenario ->
+            var detailIntent: android.content.Intent? = null
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(
+                    com.playhm.android.feature.lab.R.id.rvStockFlash,
+                )
+                assertThat(rv.visibility).isEqualTo(View.VISIBLE)
+                val concat = rv.adapter as androidx.recyclerview.widget.ConcatAdapter
+                val flashAdapter = concat.adapters.first()
+                assertThat(flashAdapter.itemCount).isEqualTo(30)
+
+                // Ensure first card is laid out and click it to launch StockFlashDetailActivity
+                rv.measure(
+                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+                )
+                rv.layout(0, 0, 1080, 1920)
+                val firstHolder = rv.findViewHolderForAdapterPosition(0)
+                assertThat(firstHolder).isNotNull()
+                firstHolder!!.itemView.performClick()
+                detailIntent = shadowOf(activity).nextStartedActivity
+                assertThat(detailIntent).isNotNull()
+                assertThat(detailIntent!!.component?.className)
+                    .isEqualTo(StockFlashDetailActivity::class.java.name)
+            }
+
+            ActivityScenario.launch<StockFlashDetailActivity>(detailIntent!!).use { detailScenario ->
+                detailScenario.onActivity { detailActivity ->
+                    shadowOf(android.os.Looper.getMainLooper()).idle()
+                    val titleView = detailActivity.findViewById<TextView>(
+                        com.playhm.android.feature.lab.R.id.tvDetailTitle,
+                    )
+                    val contentView = detailActivity.findViewById<TextView>(
+                        com.playhm.android.feature.lab.R.id.tvDetailContent,
+                    )
+                    assertThat(titleView.text.toString()).contains("沪深两市实时快讯 #1")
+                    assertThat(contentView.text.toString()).contains("半导体、算力基础设施与先进制造板块")
                 }
             }
         }

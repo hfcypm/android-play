@@ -13,6 +13,7 @@ import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
 import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.StockFlashPage
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.User
@@ -121,3 +122,18 @@ interface NetTestRepository {
     suspend fun runGetTyped(): AppResult<HttpBinTypedEcho>
     suspend fun runPostJson(name: String, framework: String): AppResult<HttpBinRawEcho>
 }
+
+interface StockFlashRepository {
+    /**
+     * Fetches a 30-item page of 7×24 A-Share flash dispatches with primary-to-fallback failover:
+     * - [page]: 1-based page index (used by Sina 7×24 feed)
+     * - [cursor]: opaque pagination cursor (`realSort` watermark used by EastMoney 7×24 fallback)
+     * - [pageSize]: defaults to [StockFlashPage.PAGE_SIZE] (`30`)
+     */
+    suspend fun getFlashPage(
+        page: Int = 1,
+        cursor: String = "",
+        pageSize: Int = StockFlashPage.PAGE_SIZE,
+    ): AppResult<StockFlashPage>
+}
+
