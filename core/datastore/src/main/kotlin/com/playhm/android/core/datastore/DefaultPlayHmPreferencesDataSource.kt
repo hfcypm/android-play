@@ -45,6 +45,7 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
         val SKIN = stringPreferencesKey("app_skin")
         val READER_FONT_RATIO = intPreferencesKey("reader_font_ratio")
         val QUOTE_COLOR_SCHEME = stringPreferencesKey("quote_color_scheme")
+        val LAB_TOOL_ORDER = stringPreferencesKey("lab_tool_order")
         val WAN_AUTH_COOKIE_JAR = stringPreferencesKey("wan_auth_cookie_jar")
     }
 
@@ -67,6 +68,11 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
                     prefs[Keys.READER_FONT_RATIO] ?: ReaderFontRatio.MEDIUM.ratio,
                 ),
                 quoteColorScheme = QuoteColorScheme.fromStorage(prefs[Keys.QUOTE_COLOR_SCHEME]),
+                labToolOrder = prefs[Keys.LAB_TOOL_ORDER]
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty(),
             )
         }
         .distinctUntilChanged()
@@ -120,6 +126,22 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
     override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
         dataStore.edit { prefs ->
             prefs[Keys.QUOTE_COLOR_SCHEME] = scheme.storageValue
+        }
+    }
+
+    override suspend fun setLabToolOrder(order: List<String>) {
+        dataStore.edit { prefs ->
+            val normalized = order
+                .asSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .toList()
+            if (normalized.isEmpty()) {
+                prefs.remove(Keys.LAB_TOOL_ORDER)
+            } else {
+                prefs[Keys.LAB_TOOL_ORDER] = normalized.joinToString(separator = ",")
+            }
         }
     }
 }

@@ -335,6 +335,10 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
         state.update { it.copy(quoteColorScheme = scheme) }
     }
+
+    override suspend fun setLabToolOrder(order: List<String>) {
+        state.update { it.copy(labToolOrder = order) }
+    }
 }
 
 class FakeOfficialRepository : OfficialRepository {

@@ -214,6 +214,10 @@
     <string name="lab_run_post">POST JSON</string>
     <string name="lab_stock_flash_title">A-Share Watchlist &amp; 24h Flash</string>
     <string name="lab_stock_flash_desc">Local DB Watchlist + 7×24 live dispatches · 30/page</string>
+    <string name="lab_reorder_hint">Long-press a card to drag &amp; reorder; the order is saved locally</string>
+    <string name="lab_reorder_pinned">TOP</string>
+    <string name="lab_reorder_saved">Order saved — it will be restored next time</string>
+    <string name="lab_reorder_handle_desc">Long-press to reorder</string>
     <string name="stock_flash_subtitle">Real-time Shanghai &amp; Shenzhen market telegraph</string>
     <string name="stock_flash_live_badge">LIVE · 7×24</string>
     <string name="stock_flash_loaded_count">%1$d loaded · 30 per page</string>

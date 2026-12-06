@@ -133,6 +133,13 @@ interface SettingsRepository {
     suspend fun setSkin(skin: AppSkin)
     suspend fun setReaderFontRatio(ratio: ReaderFontRatio)
     suspend fun setQuoteColorScheme(scheme: QuoteColorScheme)
+
+    /**
+     * 保存实验室列表拖拽后的顺序（`LabTool` 枚举名，按展示先后排列）。
+     *
+     * 写入后 [userSettings] 会立即发射带新顺序的 [UserSettings]，下次进入实验室时按此顺序渲染。
+     */
+    suspend fun setLabToolOrder(order: List<String>)
 }
 
 data class HttpBinRawEcho(

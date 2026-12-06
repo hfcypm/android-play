@@ -30,8 +30,10 @@ import com.playhm.android.core.model.WatchlistStockItem
 import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
+import androidx.recyclerview.widget.RecyclerView
 import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
+import com.playhm.android.feature.lab.LabToolReorderAdapter
 import com.playhm.android.feature.lab.StockFlashDetailActivity
 import com.playhm.android.feature.lab.StockFlashListActivity
 import com.playhm.android.feature.market.hub.MarketHubActivity
@@ -589,4 +591,59 @@ class PlayHmAppSmokeTest {
         }
     }
 
+
+    @Test
+    fun `smoke 12 - Lab index renders draggable tool list and restores persisted drag order`() {
+        // 1) 默认（从未拖拽）时按枚举声明顺序渲染，且卡片列表可被 ItemTouchHelper 接管拖拽
+        ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val recycler = activity.findViewById<RecyclerView>(
+                    com.playhm.android.feature.lab.R.id.rvLabTools,
+                )
+                assertThat(recycler).isNotNull()
+                val adapter = recycler.adapter as LabToolReorderAdapter
+                assertThat(adapter.itemCount).isEqualTo(LabTool.entries.size)
+                assertThat(adapter.currentOrder()).isEqualTo(LabTool.entries)
+
+                // 模拟一次真实拖拽的“落位”：把 NET_TEST / TODO 拖到最前
+                val dragged = listOf(LabTool.NET_TEST, LabTool.TODO) +
+                    LabTool.entries.filterNot { it == LabTool.NET_TEST || it == LabTool.TODO }
+                val persist = LabActivity::class.java
+                    .getDeclaredMethod("onLabOrderChanged", List::class.java)
+                persist.isAccessible = true
+                persist.invoke(activity, dragged)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+        }
+
+        // 2) 顺序确实写进了设置仓库（生产环境即 DataStore 本地文件）
+        val persisted = runBlocking { settingsRepository.userSettings.first().labToolOrder }
+        assertThat(persisted.take(2)).containsExactly("NET_TEST", "TODO").inOrder()
+        assertThat(persisted).hasSize(LabTool.entries.size)
+
+        // 3) 重新进入实验室：读取本地保存的顺序渲染，无需再拖一次
+        ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val recycler = activity.findViewById<RecyclerView>(
+                    com.playhm.android.feature.lab.R.id.rvLabTools,
+                )
+                val adapter = recycler.adapter as LabToolReorderAdapter
+                assertThat(adapter.currentOrder().take(2))
+                    .containsExactly(LabTool.NET_TEST, LabTool.TODO).inOrder()
+                assertThat(adapter.itemCount).isEqualTo(LabTool.entries.size)
+
+                // 长按提示文本存在，说明 UI 明确告知可拖拽
+                val hint = activity.findViewById<TextView>(
+                    com.playhm.android.feature.lab.R.id.tvLabReorderHint,
+                )
+                assertThat(hint.text.toString())
+                    .isEqualTo(activity.getString(DesignR.string.lab_reorder_hint))
+            }
+        }
+
+        // 4) 复位，避免顺序残留影响其他用例
+        runBlocking { settingsRepository.setLabToolOrder(emptyList()) }
+    }
 }

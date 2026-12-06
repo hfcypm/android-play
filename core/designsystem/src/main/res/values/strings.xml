@@ -214,6 +214,10 @@
     <string name="lab_run_post">POST JSON</string>
     <string name="lab_stock_flash_title">A股自选与24H快讯</string>
     <string name="lab_stock_flash_desc">本地自选股实时盯盘 + 7×24 股市电报 · 每页 30 条</string>
+    <string name="lab_reorder_hint">长按卡片可上下拖动排序，顺序会保存在本地</string>
+    <string name="lab_reorder_pinned">置顶</string>
+    <string name="lab_reorder_saved">顺序已保存，下次进入按此排列</string>
+    <string name="lab_reorder_handle_desc">长按拖动排序</string>
     <string name="stock_flash_subtitle">实时追踪沪深市场动态与政策焦点</string>
     <string name="stock_flash_live_badge">LIVE · 7×24</string>
     <string name="stock_flash_loaded_count">已加载 %1$d 条 · 每页 30 条</string>
