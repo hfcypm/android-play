@@ -856,6 +856,19 @@ class FakeMarketRepository(
     }
 }
 
+object PlayHmTestFixtures {
+    fun sampleArticle(id: Long = 100L, title: String = "Kotlin Coroutines Deep Dive") = Article(
+        id = id,
+        title = title,
+        author = "hongyang",
+        chapter = "Kotlin/Coroutines",
+        time = "2026-12-05",
+        desc = "",
+        link = "https://www.wanandroid.com/blog/show/$id",
+        collect = false,
+    )
+}
+
 /** 与 `DefaultMarketRepository.aggregateBreadth` 等价的纯函数（fake 不能直接依赖 Android 模块外的实现类）。 */
 internal object DefaultBreadthCalculator {
     fun aggregate(rows: List<QuoteRow>, limitPct: Int): MarketBreadth {
