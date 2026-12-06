@@ -99,6 +99,21 @@ android-play/
 # Run Android Lint checks
 ./gradlew :app:lintDebug
 
-# Build debug APK
+# Build debug APK (signed with the checked-in shared keystore)
 ./gradlew :app:assembleDebug
 ```
+
+### Install & overwrite upgrades (覆盖安装)
+
+`com.playhm.android` is the single, stable applicationId for both `debug` and `release` builds, and
+every build (CI or local) is signed with the checked-in `app/keystore/playhm-shared-debug.p12`.
+That means any newer build can be installed straight over the previous one — no uninstall needed and
+your local watchlist / history / cache stay intact:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Please uninstall the legacy `com.playhm.android.debug` package **once** (`adb uninstall com.playhm.android.debug`)
+if you installed it earlier. The shared keystore is for internal distribution only — replace it with your
+own private upload key before publishing to an app store.

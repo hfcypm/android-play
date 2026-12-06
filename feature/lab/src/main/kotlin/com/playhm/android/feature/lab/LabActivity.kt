@@ -187,6 +187,7 @@ class LabActivity : AppCompatActivity() {
                 setPadding(dp(2), 0, dp(2), dp(12))
             },
         )
+        root.addView(buildStockFlashEntryCard())
         LabTool.entries.forEach { tool ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -323,6 +324,132 @@ class LabActivity : AppCompatActivity() {
                 text = "›"
                 textSize = 20f
                 setTextColor(attrColor(DesignR.attr.palTextTertiary))
+            },
+        )
+        return card
+    }
+
+    private fun buildStockFlashEntryCard(): View {
+        val accent = attrColor(DesignR.attr.palAccent)
+        val card = LinearLayout(this).apply {
+            id = R.id.cardLabStockFlashEntry
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(18).toFloat()
+                setColor(attrColor(DesignR.attr.palCard))
+                setStroke(dp(1), accent)
+            }
+            setPadding(dp(14), dp(15), dp(14), dp(15))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                bottomMargin = dp(12)
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                startActivity(StockFlashListActivity.createIntent(this@LabActivity))
+            }
+        }
+        val badgeView = TextView(this).apply {
+            text = "24H"
+            gravity = Gravity.CENTER
+            textSize = 12f
+            paint.isFakeBoldText = true
+            setTextColor(Color.WHITE)
+            setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        }
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(14)
+            }
+        }
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        titleRow.addView(
+            TextView(this).apply {
+                text = getString(DesignR.string.lab_stock_flash_title)
+                textSize = 15.5f
+                paint.isFakeBoldText = true
+                setTextColor(attrColor(DesignR.attr.palTextPrimary))
+            },
+        )
+        titleRow.addView(
+            TextView(this).apply {
+                text = "LIVE"
+                textSize = 9.5f
+                paint.isFakeBoldText = true
+                setTextColor(Color.WHITE)
+                setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
+                setPadding(dp(6), dp(1), dp(6), dp(1))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    marginStart = dp(8)
+                }
+            },
+        )
+        titleRow.addView(
+            View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            },
+        )
+        // Top-right A-Share search quick capsule button on the flash entry card
+        titleRow.addView(
+            LinearLayout(this).apply {
+                id = R.id.btnLabStockSearch
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(999).toFloat()
+                    setColor(attrColor(DesignR.attr.palPill))
+                    setStroke(dp(1), accent)
+                }
+                setPadding(dp(9), dp(4), dp(9), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    startActivity(StockSearchActivity.createIntent(this@LabActivity))
+                }
+                addView(
+                    TextView(this@LabActivity).apply {
+                        text = "🔍 ${getString(DesignR.string.stock_search_entry_short)}"
+                        textSize = 11.5f
+                        paint.isFakeBoldText = true
+                        setTextColor(accent)
+                    },
+                )
+            },
+        )
+        textCol.addView(titleRow)
+        textCol.addView(
+            TextView(this).apply {
+                text = getString(DesignR.string.lab_stock_flash_desc)
+                textSize = 12f
+                setTextColor(attrColor(DesignR.attr.palTextSecondary))
+                setPadding(0, dp(4), 0, 0)
+            },
+        )
+        card.addView(badgeView)
+        card.addView(textCol)
+        card.addView(
+            TextView(this).apply {
+                text = "›"
+                textSize = 20f
+                setTextColor(accent)
             },
         )
         return card
@@ -1318,6 +1445,7 @@ class LabActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_INITIAL_TOOL = "extra_initial_tool"
+        private const val KEY_ACTIVE_TOOL = "key_active_tool"
 
         /**
          * 行情入口 hook，由 `:app` 的 `PlayHmApplication` 赋值：
@@ -1325,7 +1453,6 @@ class LabActivity : AppCompatActivity() {
          */
         @Volatile
         var marketEntryOpener: ((Context) -> Unit)? = null
-        private const val KEY_ACTIVE_TOOL = "key_active_tool"
 
         fun createIntent(context: Context, initialTool: LabTool? = null): Intent =
             Intent(context, LabActivity::class.java).apply {

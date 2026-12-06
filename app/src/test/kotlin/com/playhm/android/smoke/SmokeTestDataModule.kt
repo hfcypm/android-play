@@ -11,6 +11,8 @@ import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.domain.repository.StockFlashRepository
+import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.domain.repository.SystemRepository
 import com.playhm.android.core.model.User
 import com.playhm.android.core.reader.ArticleReaderExtractor
@@ -27,6 +29,8 @@ import com.playhm.android.core.testing.FakeNetTestRepository
 import com.playhm.android.core.testing.FakeOfficialRepository
 import com.playhm.android.core.testing.FakeProjectRepository
 import com.playhm.android.core.testing.FakeSettingsRepository
+import com.playhm.android.core.testing.FakeStockFlashRepository
+import com.playhm.android.core.testing.FakeStockMarketRepository
 import com.playhm.android.core.testing.FakeSystemRepository
 import dagger.Module
 import dagger.Provides
@@ -94,6 +98,14 @@ object SmokeTestDataModule {
     @Provides
     @Singleton
     fun provideNetTestRepository(): NetTestRepository = FakeNetTestRepository()
+
+    @Provides
+    @Singleton
+    fun provideStockFlashRepository(): StockFlashRepository = FakeStockFlashRepository()
+
+    @Provides
+    @Singleton
+    fun provideStockMarketRepository(): StockMarketRepository = FakeStockMarketRepository()
 
     @Provides
     @Singleton

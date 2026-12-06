@@ -167,4 +167,22 @@ dependencies {
 ./gradlew :build-logic:convention:validatePlugins
 ```
 
+### 4.1 覆盖安装（升级安装）约定：固定包名 + 固定共享签名
+
+为了让**任意两次构建产出的 APK 都能直接覆盖旧包安装**（`INSTALL_FAILED_UPDATE_INCOMPATIBLE` / `INSTALL_FAILED_VERSION_DOWNGRADE` 不再出现），`app/build.gradle.kts` 严格遵循三条规则：
+
+| 规则 | 配置位置 | 说明 |
+| :--- | :--- | :--- |
+| **包名唯一且稳定** | `defaultConfig.applicationId = "com.playhm.android"` | `debug` **不再**附加 `applicationIdSuffix = ".debug"`。否则 debug 与 release 会是两个独立应用，互不覆盖，且同一台手机上会出现两个“克隆图标”。 |
+| **签名证书固定** | `signingConfigs.sharedDebug` -> `app/keystore/playhm-shared-debug.p12` | CI Runner 默认的 `~/.android/debug.keystore` **每次构建都会重新随机生成**，导致每个包的签名证书都不同，覆盖安装必然失败。仓库内随源码管理的共享 keystore 让 CI / 本地 / Release 的所有包签名指纹一致（SHA-256：`55:13:1C:A8:…:1D:E9`）。 |
+| **版本号单调递增** | `versionCode = 2` / `versionName = "1.0.1"` | 新包 `versionCode` 必须 > 旧包，否则系统判定为降级并拒绝安装。 |
+
+> 📦 **固定下载地址**：`main` 分支每次 CI 通过后都会把最新 APK 覆盖更新到滚动 Release
+> [`latest-debug`](https://github.com/hfcypm/android-play/releases/tag/latest-debug)（直链 `playhm-android-latest.apk`），
+> 以后每次都从这同一个地址下载最新包，直接覆盖安装即可，无需卸载。
+>
+> ⚠️ **首次从旧包升级**：早期构建的 Debug 包使用的是 CI 随机 debug 证书（且包名为 `com.playhm.android.debug`），与现在的固定签名/包名不兼容。请先在设备上卸载旧的 `com.playhm.android` 与 `com.playhm.android.debug`（或执行 `adb uninstall com.playhm.android.debug`），之后安装本版本；从本版本起，后续所有更新均可直接覆盖安装并保留本地自选股数据。
+>
+> 🔐 该共享证书仅用于内测分发与本地安装；如需上架应用商店，请替换为你自己的私有签名密钥，并通过 `~/.gradle/gradle.properties` 或 CI Secrets 注入口令，切勿把正式签名私钥提交进仓库。
+
 > 下一篇我们将进入工程骨架核心：阅读 [`02-architecture-and-modularization.md`](./02-architecture-and-modularization.md)，了解 20 个模块是如何分层协作、注入依赖并驱动 UI 状态流转的。
