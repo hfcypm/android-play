@@ -601,24 +601,26 @@ class PlayHmAppSmokeTest {
                         // 页签列必须是 wrap_content（宽度跟随文字），
                         // 一旦被人改回 0dp+weight，这里立刻失败
                         val lp = tv.layoutParams as LinearLayout.LayoutParams
-                        assertThat(lp.width)
-                            .withMessage("页签「$label」宽度是 ${lp.width}，应为 WRAP_CONTENT")
-                            .isEqualTo(LinearLayout.LayoutParams.WRAP_CONTENT)
+                        if (lp.width != LinearLayout.LayoutParams.WRAP_CONTENT) {
+                            throw AssertionError(
+                                "页签「$label」宽度是 ${lp.width}，应为 WRAP_CONTENT",
+                            )
+                        }
 
                         // 槽位宽度必须装得下最宽的字号（选中态）+ 粗体余量
                         val widest = tv.paint.measureText(label) * 1.12f
-                        assertThat(tv.width.toFloat())
-                            .withMessage(
+                        if (tv.width < widest) {
+                            throw AssertionError(
                                 "页签「$label」槽位 ${tv.width}px 装不下最宽 ${widest.toInt()}px",
                             )
-                            .isGreaterThanOrEqualTo(widest)
+                        }
 
                         // 且没有被省略号截断
                         val line = tv.layout?.let { if (it.lineCount > 0) it.lineCount - 1 else -1 } ?: -1
                         if (line >= 0) {
-                            assertThat(tv.layout.getEllipsisCount(line))
-                                .withMessage("页签「$label」被省略号截断了")
-                                .isEqualTo(0)
+                            if (tv.layout.getEllipsisCount(line) != 0) {
+                                throw AssertionError("页签「$label」被省略号截断了")
+                            }
                         }
                     }
                 }
@@ -791,8 +793,8 @@ class PlayHmAppSmokeTest {
             val change = row.findViewById<TextView>(
                 com.playhm.android.feature.market.R.id.tvWlChange,
             )
-            assertThat(price.width).withMessage("最新价列被挤没了").isGreaterThan(0)
-            assertThat(change.width).withMessage("涨跌幅列被挤没了").isGreaterThan(0)
+            if (price.width <= 0) throw AssertionError("最新价列被挤没了")
+            if (change.width <= 0) throw AssertionError("涨跌幅列被挤没了")
             assertThat(price.text.toString()).isNotEmpty()
             assertThat(change.text.toString()).isNotEmpty()
             assertThat(price.visibility).isEqualTo(View.VISIBLE)
