@@ -42,7 +42,7 @@ data class StockSearchCandidate(
         get() = "${symbol.take(2).uppercase()}.$code"
 }
 
-data class OrderBookLevel(
+data class StockBookLevel(
     val level: Int, // 1..5
     val price: Double,
     val volumeHands: Long,
@@ -73,8 +73,8 @@ data class StockQuoteDetail(
     val limitDown: Double?,
     val outerVolumeHands: Long = 0L,
     val innerVolumeHands: Long = 0L,
-    val bidLevels: List<OrderBookLevel> = emptyList(), // Buy 1 -> Buy 5
-    val askLevels: List<OrderBookLevel> = emptyList(), // Ask 1 -> Ask 5
+    val bidLevels: List<StockBookLevel> = emptyList(), // Buy 1 -> Buy 5
+    val askLevels: List<StockBookLevel> = emptyList(), // Ask 1 -> Ask 5
     val updateTime: String = "",
     val source: String = "",
     val isIndex: Boolean = false,

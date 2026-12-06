@@ -26,7 +26,7 @@ import com.playhm.android.core.model.CoinRecord
 import com.playhm.android.core.model.CollectArticle
 import com.playhm.android.core.model.HistoryEntry
 import com.playhm.android.core.model.LanguageMode
-import com.playhm.android.core.model.OrderBookLevel
+import com.playhm.android.core.model.StockBookLevel
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
@@ -660,12 +660,12 @@ class FakeStockMarketRepository : StockMarketRepository {
         val bids = if (isIndex) {
             emptyList()
         } else {
-            (1..5).map { lvl -> OrderBookLevel(lvl, price - lvl * 0.02, 180L * lvl) }
+            (1..5).map { lvl -> StockBookLevel(lvl, price - lvl * 0.02, 180L * lvl) }
         }
         val asks = if (isIndex) {
             emptyList()
         } else {
-            (1..5).map { lvl -> OrderBookLevel(lvl, price + lvl * 0.02, 150L * lvl) }
+            (1..5).map { lvl -> StockBookLevel(lvl, price + lvl * 0.02, 150L * lvl) }
         }
         return pinyin to StockQuoteDetail(
             symbol = symbol,

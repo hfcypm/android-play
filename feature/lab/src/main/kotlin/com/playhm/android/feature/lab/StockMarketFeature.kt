@@ -43,7 +43,7 @@ import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockMarketRepository
-import com.playhm.android.core.model.OrderBookLevel
+import com.playhm.android.core.model.StockBookLevel
 import com.playhm.android.core.model.StockCandleBar
 import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockIntradaySeries
@@ -1228,10 +1228,10 @@ class StockDetailActivity : AppCompatActivity() {
 
         val isEn = resources.configuration.locales.get(0)?.language == "en"
         val asksTopDown = (5 downTo 1).map { lvl ->
-            quote.askLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.askLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
         val bidsTopDown = (1..5).map { lvl ->
-            quote.bidLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.bidLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
 
         // Render side-by-side 2-column order book: Left = Bid 1..5 (买盘), Right = Ask 1..5 (卖盘)
@@ -1276,7 +1276,7 @@ class StockDetailActivity : AppCompatActivity() {
 
     private fun buildOrderBookHalfCell(
         title: String,
-        level: OrderBookLevel,
+        level: StockBookLevel,
         prevClose: Double,
         maxVol: Long,
         barColor: Int,
