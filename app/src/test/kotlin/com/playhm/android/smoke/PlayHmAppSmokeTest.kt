@@ -385,14 +385,17 @@ class PlayHmAppSmokeTest {
             var detailIntent: android.content.Intent? = null
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(
-                    com.playhm.android.feature.lab.R.id.vpStockHub,
+                // 快讯页现在是单页内容（原 ViewPager2 已移除），
+                // 直接测量内容容器让子 View 完成 layout。
+                val container = activity.findViewById<android.view.ViewGroup>(
+                    com.playhm.android.feature.lab.R.id.containerStockFlashContent,
                 )
-                vp.measure(
+                assertThat(container).isNotNull()
+                container.measure(
                     View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
                 )
-                vp.layout(0, 0, 1080, 1920)
+                container.layout(0, 0, 1080, 1920)
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
                 val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(
