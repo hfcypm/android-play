@@ -6,18 +6,45 @@ plugins {
 android {
     namespace = "com.playhm.android"
 
+    /**
+     * 固定签名 + 固定包名 = 可覆盖安装。
+     *
+     * 这里使用仓库内随源码一起管理的共享签名（`app/keystore/playhm-shared-debug.p12`）：
+     * - 每个 CI Runner 的 `~/.android/debug.keystore` 都是**重新随机生成**的，导致每次 CI 打出的
+     *   Debug APK 签名证书都不同，覆盖安装时必然报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。
+     * - 改为固定 keystore 后，CI / 本地 / Release 打出来的所有包签名指纹完全一致，
+     *   新包可直接覆盖旧包（`adb install -r` 或点击 APK 安装），Room 数据（自选股 / 历史 / 缓存）全部保留。
+     *
+     * ⚠️ 该证书仅用于内测分发与本地安装；如需上架 Google Play，请替换为你自己的私有上传密钥。
+     */
+    signingConfigs {
+        create("sharedDebug") {
+            storeFile = file("keystore/playhm-shared-debug.p12")
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     defaultConfig {
         applicationId = "com.playhm.android"
-        versionCode = 1
-        versionName = "1.0.0"
+        // 版本号单调递增，保证新包永远被系统识别为“升级”而不是“降级”。
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "com.playhm.android.HiltTestRunner"
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Debug 与 Release 共用同一个 applicationId：升级永远落在同一个包里，
+            // 不会在同一台设备上出现 `com.playhm.android` 与 `com.playhm.android.debug` 两个“克隆应用”。
+            signingConfig = signingConfigs.getByName("sharedDebug")
+            isMinifyEnabled = false
         }
         release {
+            // Release 也用同一把钥匙签名，保证 debug ⇄ release 之间同样可以覆盖升级。
+            signingConfig = signingConfigs.getByName("sharedDebug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

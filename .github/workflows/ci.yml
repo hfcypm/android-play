@@ -84,3 +84,34 @@ jobs:
         with:
           name: playhm-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Verify installable & overwrite-upgradable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          echo "APK: $APK"
+
+          BUILD_TOOLS=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          echo "Build tools: $BUILD_TOOLS"
+
+          # 1. 包名必须是稳定的 com.playhm.android（不能带 .debug 后缀，否则无法覆盖旧包）
+          "$BUILD_TOOLS/aapt2" dump packagename "$APK" > packagename.txt
+          PKG=$(tr -d '\r\n' < packagename.txt)
+          echo "applicationId: $PKG"
+          if [ "$PKG" != "com.playhm.android" ]; then
+            echo "::error title=Uninstallable Package::APK applicationId is '$PKG', expected 'com.playhm.android'"
+            exit 1
+          fi
+
+          # 2. 签名证书必须与仓库固定共享签名一致，保证任意两次 CI 构建都能互相覆盖安装
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" > certs.txt
+          cat certs.txt
+          FINGERPRINT=$(grep -i "SHA-256" certs.txt | head -n 1 | sed 's/.*: //' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          EXPECTED="55131ca85df5b746d58283494a27d725cefa99deb7409adf0fda0134b8631de9"
+          if [ "$FINGERPRINT" != "$EXPECTED" ]; then
+            echo "::error title=Unstable APK Signature::Signer SHA-256 is $FINGERPRINT, expected $EXPECTED"
+            exit 1
+          fi
+          echo "::notice title=Overwrite Install OK::applicationId=$PKG signed with the checked-in shared keystore, so the next build can overwrite-install on top of it."

@@ -128,6 +128,11 @@
    `./gradlew :app:lintDebug --stacktrace`
 5. **Debug APK 组装与产物归档**：
    `./gradlew :app:assembleDebug --stacktrace`，并上传 `playhm-debug-apk` 供直接下载安装体验。
+6. **覆盖安装契约校验（新）**：`Verify installable & overwrite-upgradable APK` 步骤用 `aapt2 dump packagename` 与 `apksigner verify --print-certs` 校验产物必须满足
+   - `applicationId == com.playhm.android`（无 `.debug` 后缀，debug/release 落在同一个包）；
+   - 签名证书 SHA-256 与仓库内固定共享 keystore 完全一致。
+
+   任一条不满足，CI 直接失败。配合 `app/src/test/.../OverwriteInstallContractTest.kt`（断言包名、`versionCode >= 2` 与共享 keystore 有效期），可以彻底避免“新包安装不上 / 每次构建都要卸载重装”的回归。
 
 ---
 
