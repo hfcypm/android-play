@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -37,11 +38,11 @@ import com.playhm.android.core.ui.view.market.QuotePalette
 import com.playhm.android.feature.market.MarketExtras
 import com.playhm.android.feature.market.MarketStrings
 import com.playhm.android.feature.market.board.MarketBoardActivity
+import com.playhm.android.feature.market.databinding.ActivityMarketHubBinding
+import com.playhm.android.feature.market.detail.StockDetailActivity
 import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
 import com.playhm.android.feature.market.search.MarketSearchActivity
-import com.playhm.android.feature.market.detail.StockDetailActivity
 import com.playhm.android.feature.market.watchlist.MarketWatchlistViewModel
-import com.playhm.android.feature.market.databinding.ActivityMarketHubBinding
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -147,6 +148,9 @@ class MarketHubActivity : AppCompatActivity() {
 
     private var activeTab = TAB_MARKET
 
+    /** 用于淡出结束后隐藏旧面板；Fragment/Activity 重建时要能取消。 */
+    private val hideHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     private fun setupTabBar(savedInstanceState: Bundle?) {
         binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_market))
         binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_watchlist))
@@ -200,16 +204,12 @@ class MarketHubActivity : AppCompatActivity() {
 
         outgoing.animate().cancel()
         incoming.animate().cancel()
+        hideHandler.removeCallbacksAndMessages(null)
 
         // 旧页面：快速淡出（不位移，避免两层同时移动显得"跳"）
         outgoing.animate()
             .alpha(0f)
-            .setDuration(TAB_SWITCH_MS / 3)
-            .withEndAction {
-                // 期间用户可能又切回去了 → 只在确实轮到它隐藏时才 hide
-                if (activeTab == index) outgoing.visibility = View.GONE
-                outgoing.alpha = 1f
-            }
+            .setDuration(TAB_SWITCH_MS / FADE_OUT_DIVISOR)
             .start()
 
         // 新页面：淡入 + 8dp 上浮归位
@@ -220,8 +220,18 @@ class MarketHubActivity : AppCompatActivity() {
             .alpha(1f)
             .translationY(0f)
             .setDuration(TAB_SWITCH_MS)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .setInterpolator(DecelerateInterpolator())
             .start()
+
+        // 用 Handler 兜底而不是 `withEndAction`：后者只在动画**正常走完**时触发，
+        // 视图不可见 / 未 attach / 动画被打断时会被静默跳过，导致旧页面永远不 GONE
+        //（两个面板叠在一起，看着像"页面没切过去"）。
+        hideHandler.postDelayed({
+            if (activeTab != index) return@postDelayed
+            outgoing.visibility = View.GONE
+            outgoing.alpha = 1f
+            outgoing.translationY = 0f
+        }, TAB_SWITCH_MS / FADE_OUT_DIVISOR + HIDE_GRACE_MS)
     }
 
     /** 顶部刷新按钮：作用于当前页签。 */
@@ -597,6 +607,11 @@ class MarketHubActivity : AppCompatActivity() {
         return formatter.format(java.util.Date(millis))
     }
 
+    override fun onDestroy() {
+        hideHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_ACTIVE_TAB, activeTab)
@@ -626,6 +641,8 @@ class MarketHubActivity : AppCompatActivity() {
         private const val TAB_WATCHLIST = 1
         private const val KEY_ACTIVE_TAB = "market_hub_active_tab"
         private const val TAB_SWITCH_MS = 260L
+        private const val FADE_OUT_DIVISOR = 3L
+        private const val HIDE_GRACE_MS = 24L
 
         fun createIntent(context: Context): Intent = Intent(context, MarketHubActivity::class.java)
     }

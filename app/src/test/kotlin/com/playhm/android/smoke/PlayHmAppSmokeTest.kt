@@ -34,6 +34,7 @@ import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
 import com.playhm.android.feature.lab.StockFlashDetailActivity
 import com.playhm.android.feature.lab.StockFlashListActivity
+import com.playhm.android.feature.market.hub.MarketHubActivity
 import com.playhm.android.feature.market.search.MarketSearchActivity
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
@@ -533,4 +534,59 @@ class PlayHmAppSmokeTest {
             assertThat(marketRepository.watchlistSymbols.first()).doesNotContain("sh600519")
         }
     }
+
+    /**
+     * 「A股行情」页面必须能正常打开，并且两个页签能来回切。
+     *
+     * 这页之前**没有任何测试覆盖** —— 崩溃是靠手工点出来的。补上的理由很直接：
+     * 它同时挂了两个 ViewModel、一个自绘容器（`MarketTabBar`）和一个内嵌视图
+     * （`WatchlistPaneView`），任何一处初始化顺序错就会闪退。
+     */
+    @Test
+    fun `smoke 11 - MarketHubActivity opens and switches between market and watchlist tabs`() {
+        // 显式捕获并把堆栈打进断言消息 —— 否则 CI 只报 "FAILED"，拿不到根因
+        val launched = runCatching {
+            ActivityScenario.launch<MarketHubActivity>(MarketHubActivity.createIntent(appContext))
+        }
+        val failure = launched.exceptionOrNull()
+        if (failure != null) {
+            val trace = failure.stackTraceToString()
+            throw AssertionError("MarketHubActivity 启动即崩溃:\n$trace", failure)
+        }
+        launched.getOrThrow().use { scenario ->
+            scenario.onActivity { activity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                val tabBar = activity.findViewById<android.view.ViewGroup>(
+                    com.playhm.android.feature.market.R.id.tabBarMarketHub,
+                )
+                // 两个文字页签
+                assertThat(tabBar).isNotNull()
+                assertThat(tabBar.childCount).isEqualTo(2)
+
+                val marketPane = activity.findViewById<View>(
+                    com.playhm.android.feature.market.R.id.swipeMarketHub,
+                )
+                val watchlistPane = activity.findViewById<View>(
+                    com.playhm.android.feature.market.R.id.watchlistPaneMarketHub,
+                )
+                // 默认停在「行情」
+                assertThat(marketPane.visibility).isEqualTo(View.VISIBLE)
+                assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
+
+                // 点第二个页签 → 切到自选
+                (tabBar.getChildAt(1) as View).performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
+                assertThat(watchlistPane.visibility).isEqualTo(View.VISIBLE)
+                assertThat(marketPane.visibility).isEqualTo(View.GONE)
+
+                // 再切回行情
+                (tabBar.getChildAt(0) as View).performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
+                assertThat(marketPane.visibility).isEqualTo(View.VISIBLE)
+                assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
+            }
+        }
+    }
+
 }
