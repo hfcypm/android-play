@@ -87,4 +87,11 @@ data class UserSettings(
     val skin: AppSkin = AppSkin.DEFAULT,
     val readerFontRatio: ReaderFontRatio = ReaderFontRatio.MEDIUM,
     val quoteColorScheme: QuoteColorScheme = QuoteColorScheme.DEFAULT,
+    /**
+     * 实验室列表的持久化拖拽顺序（元素为 `LabTool` 的枚举名，如 `TODO`）。
+     *
+     * 为空表示“用户从未拖拽过”，调用方应回退到枚举声明顺序；
+     * 新增 / 下线工具时旧顺序依旧可用，见 `LabToolOrdering`。
+     */
+    val labToolOrder: List<String> = emptyList(),
 )

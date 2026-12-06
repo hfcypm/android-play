@@ -2,4 +2,7 @@
 <resources>
     <item name="cardLabStockFlashEntry" type="id" />
     <item name="btnLabStockSearch" type="id" />
+    <item name="tvLabReorderHint" type="id" />
+    <item name="rvLabTools" type="id" />
+    <item name="layoutLabIndexScroll" type="id" />
 </resources>
