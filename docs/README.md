@@ -16,7 +16,7 @@
 | **第 4 步** | [`04-ui-design-system-and-features.md`](./04-ui-design-system-and-features.md) | **Liquid-Glass 视觉系统、节日皮肤与业务模块** | XML + ViewBinding 视图工程规范、18 个 `pal*` 语义主题属性、7 套节日皮肤（Canvas 粒子背景 + 明暗双色盘）、物理弹簧导航栏（`SpringBottomNavBar`）、平板自适应布局（`sw600dp` / `840dp`）以及 8 大业务模块实现细节。 |
 | **第 5 步** | [`05-testing-ci-and-release.md`](./05-testing-ci-and-release.md) | **自动化测试、冒烟测试、Lint、CI 与发布加固** | 四层测试金字塔（纯 JVM 单元测试 + `MockWebServer` 协议冒烟 + Robolectric 全页面 UI 冒烟 + Espresso 真机插桩冒烟）、Android Lint 规则、R8 混淆与 GitHub Actions 流水线。 |
 | **扩展** | [`06-ashare-news-design.md`](./06-ashare-news-design.md) | **「A股资讯」功能设计方案** | 顶部 Tabs 分类导航的金融资讯数据源盘点（东方财富栏目号、7×24 快讯、新浪滚动、华尔街见闻、财联社签名、Tushare 授权）、统一领域模型与去重策略、Liquid-Glass 界面规范、缓存/安全清单与三阶段实施计划。 |
-| **扩展** | [`07-ashare-market-design.md`](./07-ashare-market-design.md) | **「A股行情」功能设计方案**（沪深京 / 板块 / 创业板 / 科创板 / 北交所） | 东方财富 `push2/push2his/push2ex/datacenter-web` 四类接口的字段字典（`f`/`fs`/`secid` 市场号）、腾讯 `qt.gtimg.cn` 与 `ifzq.gtimg.cn` 备源、`MarketModule` 配置化四模块、`MarketSourceRouter` 主备冷却、零依赖自绘图表（分时/K线/treemap/涨跌分布）、SWR 缓存 TTL 表与 220ms 限流、4 个 PR 的实施计划。 |
+| **扩展** | [`07-ashare-market-design.md`](./07-ashare-market-design.md) | **「A股行情」功能设计方案**（沪深京 / 板块 / 创业板 / 科创板 / 北交所） | 东方财富 `push2/push2his/push2ex/datacenter-web` 四类接口的字段字典（`f`/`fs`/`secid` 市场号）、腾讯 `qt.gtimg.cn` 与 `ifzq.gtimg.cn` 备源、`MarketModule` 配置化 + **沪/深/京 三页签（不合并）**、`MarketSourceRouter` 主备冷却、零依赖自绘图表（分时/K线/treemap/涨跌分布）、SWR 缓存 TTL 表与 220ms 限流、一期只做 ★ 项的 8 天实施计划。 |
 
 ---
 
