@@ -25,6 +25,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -244,8 +245,88 @@ class LabActivity : AppCompatActivity() {
             )
             root.addView(card)
         }
+        // 行情入口（不走 LabTool 枚举：smoke-07 会遍历 entries 并断言每页只有 1 个子 View，
+        // 行情页需要网络与本地数据，放在枚举里会让 smoke 变脆）。由 :app 注入 opener。
+        root.addView(buildMarketEntryCard())
         scroll.addView(root)
         return scroll
+    }
+
+    /**
+     * 「A 股行情」独立卡片。
+     *
+     * `:feature:lab` **不依赖** `:feature:market`（否则 lab ↔ market 横向依赖成环），
+     * 因此这里只能通过 [marketEntryOpener] 这个静态 hook 跳转，由 `PlayHmApplication` 赋值。
+     */
+    private fun buildMarketEntryCard(): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = dp(6)
+                bottomMargin = dp(10)
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val opener = marketEntryOpener
+                if (opener != null) {
+                    opener(this@LabActivity)
+                } else {
+                    Toast.makeText(
+                        this@LabActivity,
+                        DesignR.string.market_entry_unavailable,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+        card.addView(
+            TextView(this).apply {
+                text = "A股"
+                gravity = Gravity.CENTER
+                textSize = 12f
+                paint.isFakeBoldText = true
+                setTextColor(Color.WHITE)
+                setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
+                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            },
+        )
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(14)
+            }
+        }
+        textCol.addView(
+            TextView(this).apply {
+                text = getString(DesignR.string.market_lab_entry_title)
+                textSize = 15f
+                paint.isFakeBoldText = true
+                setTextColor(attrColor(DesignR.attr.palTextPrimary))
+            },
+        )
+        textCol.addView(
+            TextView(this).apply {
+                text = getString(DesignR.string.market_lab_entry_desc)
+                textSize = 12f
+                setTextColor(attrColor(DesignR.attr.palTextSecondary))
+            },
+        )
+        card.addView(textCol)
+        card.addView(
+            TextView(this).apply {
+                text = "›"
+                textSize = 20f
+                setTextColor(attrColor(DesignR.attr.palTextTertiary))
+            },
+        )
+        return card
     }
 
     private fun buildStockFlashEntryCard(): View {
@@ -341,7 +422,18 @@ class LabActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    startActivity(StockSearchActivity.createIntent(this@LabActivity))
+                    // 搜索页已迁到 :feature:market；lab 不直接依赖它，走 :app 注入的 hook。
+                    // 与快讯页顶栏的搜索按钮共用同一个 opener。
+                    val opener = StockFlashListActivity.stockSearchOpener
+                    if (opener != null) {
+                        opener(this@LabActivity)
+                    } else {
+                        Toast.makeText(
+                            this@LabActivity,
+                            DesignR.string.market_entry_unavailable,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
                 addView(
                     TextView(this@LabActivity).apply {
@@ -1365,6 +1457,13 @@ class LabActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_INITIAL_TOOL = "extra_initial_tool"
         private const val KEY_ACTIVE_TOOL = "key_active_tool"
+
+        /**
+         * 行情入口 hook，由 `:app` 的 `PlayHmApplication` 赋值：
+         * `LabActivity.marketEntryOpener = { ctx -> ctx.startActivity(MarketHubActivity.createIntent(ctx)) }`
+         */
+        @Volatile
+        var marketEntryOpener: ((Context) -> Unit)? = null
 
         fun createIntent(context: Context, initialTool: LabTool? = null): Intent =
             Intent(context, LabActivity::class.java).apply {

@@ -2,6 +2,7 @@ package com.playhm.android.core.datastore
 
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.LanguageMode
+import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.UserSettings
@@ -22,4 +23,5 @@ interface PlayHmPreferencesDataSource {
     suspend fun setLanguageMode(mode: LanguageMode)
     suspend fun setSkin(skin: AppSkin)
     suspend fun setReaderFontRatio(ratio: ReaderFontRatio)
+    suspend fun setQuoteColorScheme(scheme: QuoteColorScheme)
 }
