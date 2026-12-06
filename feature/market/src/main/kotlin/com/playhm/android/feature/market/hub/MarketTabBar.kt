@@ -72,9 +72,8 @@ class MarketTabBar @JvmOverloads constructor(
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(18)
             }
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { select(indexOfTab(this), animate = true, notify = true) }
+            // 点击热区交给外层 column（含下划线那整块），见下方 setOnClickListener
+            isClickable = false
         }
         val underline = View(context).apply {
             setBackgroundColor(accentColor)
@@ -92,13 +91,16 @@ class MarketTabBar @JvmOverloads constructor(
         val column = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            isClickable = false
+            // 整列（文字 + 下划线）都可点 —— 只让文字可点会让热区小得难按
+            isClickable = true
+            isFocusable = true
             addView(text)
             addView(underline)
         }
         addView(column)
 
         tabs += Tab(column, text, underline)
+        column.setOnClickListener { select(tabs.indexOfFirst { it.column === column }, animate = true, notify = true) }
         val index = tabs.lastIndex
         progress = progress.copyOf(tabs.size)
         // 初始按未选中渲染；select() 会把第一个设成选中态
@@ -117,12 +119,6 @@ class MarketTabBar @JvmOverloads constructor(
     }
 
     fun selectedIndex(): Int = selectedIndex
-
-    private fun indexOfTab(view: View): Int {
-        // view 是 TextView，父级是 column；column 的下标即页签下标
-        tabs.forEachIndexed { i, tab -> if (tab.textView === view) return i }
-        return 0
-    }
 
     private fun animateTo(target: Int, animate: Boolean) {
         animator?.cancel()
@@ -165,15 +161,16 @@ class MarketTabBar @JvmOverloads constructor(
 
         // 字号：14sp → 22sp
         tab.textView.textSize = UNSELECTED_SP + (SELECTED_SP - UNSELECTED_SP) * p
-        // 字重：常规 → 粗体（0.0~0.5 保持常规，之后切粗体，避免中途字重抖动）
+        // 字重：常规 → 粗体，在 0.6 之后才切。
+        // 太早切（如 0.5）会在动画前半段就变宽，视觉上像"跳"了一下。
         tab.textView.setTypeface(
             Typeface.DEFAULT,
-            if (p > 0.5f) Typeface.BOLD else Typeface.NORMAL,
+            if (p > 0.6f) Typeface.BOLD else Typeface.NORMAL,
         )
         // 颜色：secondary → primary，用 alpha 混合避免经过灰色
         tab.textView.setTextColor(blend(secondaryColor, primaryColor, p))
         // 轻微上浮，强化"放大"的观感
-        tab.textView.translationY = -dpF(1.5f) * p
+        tab.textView.translationY = -dpF(1f) * p
 
         // 下划线：用 scaleX 而非改 width —— 每帧 requestLayout 会让整棵 Toolbar 重排，
         // 动画会肉眼可见地掉帧。scaleX 只触发重绘。
@@ -207,8 +204,15 @@ class MarketTabBar @JvmOverloads constructor(
     )
 
     companion object {
-        private const val UNSELECTED_SP = 14f
-        private const val SELECTED_SP = 22f
+        /**
+         * 未选中 16sp / 选中 21sp。
+         *
+         * 之前是 14→22：未选中偏小（14sp 在中文里低于舒适阅读下限），
+         * 选中偏大（22sp 在 52dp 工具栏里会把行高压到极限，多语言/大字号无障碍下会截断）。
+         * 16→21 的 5sp 差值仍然足够明显地"放大"，但两端都留了余量。
+         */
+        private const val UNSELECTED_SP = 16f
+        private const val SELECTED_SP = 21f
         private const val ANIM_MS = 260L
 
         /** 下划线宽度占文字宽度的比例。 */

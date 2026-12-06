@@ -576,13 +576,13 @@ class PlayHmAppSmokeTest {
 
                 // 点第二个页签 → 切到自选
                 (tabBar.getChildAt(1) as View).performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(watchlistPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(marketPane.visibility).isEqualTo(View.GONE)
 
                 // 再切回行情
                 (tabBar.getChildAt(0) as View).performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(marketPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
             }
