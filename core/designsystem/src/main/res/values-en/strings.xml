@@ -212,6 +212,17 @@
     <string name="lab_run_get">GET Raw Response</string>
     <string name="lab_run_get_typed">GET Typed Parse</string>
     <string name="lab_run_post">POST JSON</string>
+    <string name="lab_stock_flash_title">A-Share 24h Flash</string>
+    <string name="lab_stock_flash_desc">7×24 live A-share market dispatches · 30/page</string>
+    <string name="stock_flash_subtitle">Real-time Shanghai &amp; Shenzhen market telegraph</string>
+    <string name="stock_flash_live_badge">LIVE · 7×24</string>
+    <string name="stock_flash_loaded_count">%1$d loaded · 30 per page</string>
+    <string name="stock_flash_focus_tag">FOCUS</string>
+    <string name="stock_flash_detail_title">Flash Detail</string>
+    <string name="stock_flash_copy">Copy Text</string>
+    <string name="stock_flash_copied">Copied flash content to clipboard</string>
+    <string name="stock_flash_open_source">Open Original Source ↗</string>
+    <string name="stock_flash_disclaimer">Sourced from public financial feeds for informational reference only; not investment advice.</string>
 
     <!-- Navigation & UI Aliases -->
     <string name="nav_back">Back</string>
@@ -280,7 +291,7 @@
     <string name="mine_logout_confirm_message">Sign out of the current account?</string>
     <string name="mine_logout_success">Signed out</string>
     <string name="mine_lab_entry">Feature Lab</string>
-    <string name="mine_lab_desc">9 HarmonyOS practice tools ported natively</string>
+    <string name="mine_lab_desc">A-Share 24h Flash &amp; interactive native tools</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_lang_system">Follow System</string>

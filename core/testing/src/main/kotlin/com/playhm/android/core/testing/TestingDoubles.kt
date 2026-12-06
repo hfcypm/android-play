@@ -13,6 +13,7 @@ import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.domain.repository.StockFlashRepository
 import com.playhm.android.core.domain.repository.SystemRepository
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.Article
@@ -26,6 +27,8 @@ import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
 import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.StockFlashItem
+import com.playhm.android.core.model.StockFlashPage
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.TreeSection
@@ -320,6 +323,40 @@ class FakeNetTestRepository : NetTestRepository {
 
     override suspend fun runPostJson(name: String, framework: String): AppResult<HttpBinRawEcho> =
         AppResult.Success(HttpBinRawEcho(status = 200, costMs = 31L, body = """{"json":{"name":"$name"}}"""))
+}
+
+class FakeStockFlashRepository : StockFlashRepository {
+    val pages = mutableMapOf<Int, AppResult<StockFlashPage>>()
+
+    override suspend fun getFlashPage(
+        page: Int,
+        cursor: String,
+        pageSize: Int,
+    ): AppResult<StockFlashPage> {
+        pages[page]?.let { return it }
+        val start = (page - 1) * pageSize + 1
+        val items = (start until (start + pageSize)).map { idx ->
+            StockFlashItem(
+                id = "sina_$idx",
+                title = "沪深两市实时快讯 #$idx：硬科技板块持续活跃",
+                content = "据市场实时监测数据显示，第 $idx 条 A 股快讯详情：半导体、算力基础设施与先进制造板块成交额显著放大，机构资金延续净流入态势。",
+                publishTime = String.format(java.util.Locale.US, "2026-12-05 14:%02d:18", idx % 60),
+                source = "新浪7×24",
+                tags = listOf("A股", if (idx % 3 == 0) "焦点" else "市场"),
+                docUrl = "https://finance.sina.com.cn/7x24/?id=$idx",
+                important = idx % 4 == 1,
+            )
+        }
+        return AppResult.Success(
+            StockFlashPage(
+                items = items,
+                nextPage = page + 1,
+                nextCursor = "",
+                hasMore = page < 3,
+                activeSource = "新浪7×24",
+            ),
+        )
+    }
 }
 
 object PlayHmTestFixtures {
