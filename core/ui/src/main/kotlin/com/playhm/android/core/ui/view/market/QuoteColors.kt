@@ -90,3 +90,23 @@ data class QuotePalette(
             Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
     }
 }
+
+/**
+ * [QuotePalette] 的工厂门面。
+ *
+ * 存在的理由：调用点读起来是 `QuoteColors.from(context, scheme)`，比
+ * `QuotePalette.from(...)` 更贴近「这是一套配色方案」的语义；同时把 `withAlpha`
+ * 这类颜色工具与调色板定义放在一起，避免调用方各写一份 `Color.argb`。
+ *
+ * 注意：`QuotePalette` 本身的 companion 里也有 `of/from/withAlpha`，
+ * 这里**只做委托**，不要重复实现，否则两处色值会漂移。
+ */
+object QuoteColors {
+    fun of(scheme: QuoteColorScheme, darkTheme: Boolean): QuotePalette =
+        QuotePalette.of(scheme, darkTheme)
+
+    fun from(context: Context, scheme: QuoteColorScheme): QuotePalette =
+        QuotePalette.from(context, scheme)
+
+    fun withAlpha(color: Int, alpha: Int): Int = QuotePalette.withAlpha(color, alpha)
+}

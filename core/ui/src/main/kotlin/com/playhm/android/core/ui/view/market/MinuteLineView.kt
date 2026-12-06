@@ -196,10 +196,12 @@ class MinuteLineView @JvmOverloads constructor(
             val volume = point.volumeHand ?: return@forEachIndexed
             val x = xOf(index)
             val barTop = volumeBottom - (volume.toFloat() / maxVolume) * (volumeBottom - volumeTop)
+            // palette.up/.down 是普通 Int，没有 copy()；用 withAlpha 做半透明填充
+            val price = point.price
             volumePaint.color = when {
-                point.price == null -> palette.textTertiary
-                point.price >= prevClose -> palette.up.copy(alpha = 120)
-                else -> palette.down.copy(alpha = 120)
+                price == null -> palette.textTertiary
+                price >= prevClose -> QuoteColors.withAlpha(palette.up, 120)
+                else -> QuoteColors.withAlpha(palette.down, 120)
             }
             canvas.drawRect(x - barWidth * 0.5f, barTop, x + barWidth * 0.5f, volumeBottom, volumePaint)
         }
