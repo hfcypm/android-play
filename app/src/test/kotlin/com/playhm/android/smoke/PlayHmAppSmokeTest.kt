@@ -612,57 +612,71 @@ class PlayHmAppSmokeTest {
      * 它藏在 `totalCount > 0` 之类的条件分支里 —— 空列表永远不执行、
      * 一有数据立刻崩，表现为「空自选正常、加股票后必崩」。
      *
-     * 做法：扫源码目录里所有 `strings.xml`，取出每个带位置占位符的格式串，
-     * 按声明的最大序号补齐实参后格式化。少给一个就会在这里炸。
-     * （不依赖 R / 反射：库模块 R 的 id 在 JVM 单测里解析不出来。）
+     * 做法：先从 `strings.xml` 解析出每个资源声明的**最大占位符序号**，
+     * 再扫全部 Kotlin 源码里的 `getString(R.string.xxx, ...)` 调用点，
+     * 比对「实际传了几个实参」。少传一个就报出来。
      */
     @Test
-    fun `smoke 13 - every positional format string accepts its declared arg count`() {
-        // unit test 的工作目录是模块根（app/）
-        val roots = listOf(
-            java.io.File("../core/designsystem/src/main/res"),
-            java.io.File("core/designsystem/src/main/res"),
-        )
-        val resDir = roots.firstOrNull { it.isDirectory }
-            ?: throw AssertionError("找不到 designsystem 的 res 目录，工作目录=" +
-                java.io.File(".").absolutePath)
+    fun `smoke 13 - getString call sites pass enough positional args`() {
+        val repo = listOf(java.io.File(".."), java.io.File("."))
+            .firstOrNull { java.io.File(it, "settings.gradle.kts").isFile || java.io.File(it, "gradlew").isFile }
+            ?: throw AssertionError(
+                "找不到仓库根目录，工作目录=" + java.io.File(".").absolutePath,
+            )
 
-        val positional = Regex("""%(\d+)\$[a-zA-Z]""")
+        // Java 格式符完整语法：%[argIndex$][flags][width][.precision]conversion。
+        // 必须把 `%2$.1f` 这种精度写法一起吃掉，否则 `%2$` 会被误当成缺省占位符。
+        val positional = Regex("""%(\d+)\$[-+0-9.]*[a-zA-Z]""")
+
+        // 1) 资源名 -> 声明需要的最大实参个数
+        val required = mutableMapOf<String, Int>()
+        repo.walkTopDown()
+            .filter { it.isFile && it.name == "strings.xml" }
+            .forEach { file ->
+                Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+                    .findAll(file.readText())
+                    .forEach { m ->
+                        val idxs = positional.findAll(m.groupValues[2])
+                            .map { it.groupValues[1].toInt() }
+                            .toList()
+                        if (idxs.isNotEmpty()) {
+                            val cur = required[m.groupValues[1]] ?: 0
+                            required[m.groupValues[1]] = maxOf(cur, idxs.max())
+                        }
+                    }
+            }
+        assertThat(required.size).isGreaterThan(0)
+
+        // 2) 扫调用点：getString(…R.string.foo, a, b) 里逗号个数 = 实参个数
+        val callSite = Regex("""getString\(\s*[\w.]*R\.string\.(\w+)((?:[^()]|\([^()]*\))*?)\)""")
         val failures = mutableListOf<String>()
         var checked = 0
 
-        step("扫描 strings.xml，按声明的最大序号补齐实参后格式化") {
-            resDir.walkTopDown()
-                .filter { it.isFile && it.name == "strings.xml" }
-                .sortedBy { it.path }
-                .forEach { file ->
-                    val text = file.readText()
-                    Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
-                        .findAll(text)
-                        .forEach { m ->
-                            val name = m.groupValues[1]
-                            val raw = m.groupValues[2]
-                            val idxs = positional.findAll(raw)
-                                .map { it.groupValues[1].toInt() }
-                                .toSet()
-                            if (idxs.isEmpty()) return@forEach
-
-                            val needed = idxs.max()
-                            val args = Array<Any>(needed) { 1 }
-                            try {
-                                // 固定 Locale.ROOT：校验的是占位符个数而非本地化，
-                                // 用默认 Locale 会触发 lint 的 DefaultLocale 检查。
-                                String.format(java.util.Locale.ROOT, raw, *args)
-                            } catch (t: Throwable) {
-                                failures += "${file.parentFile.name}/$name" +
-                                    "（需 $needed 个）：$raw → ${t.message}"
-                            }
-                            checked++
+        repo.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && "build" !in it.path.split("/") }
+            .forEach { file ->
+                val src = file.readText()
+                callSite.findAll(src).forEach { m ->
+                    val name = m.groupValues[1]
+                    val need = required[name] ?: return@forEach
+                    val args = m.groupValues[2]
+                    var depth = 0
+                    var given = 0
+                    for (ch in args) {
+                        when (ch) {
+                            '(', '[' -> depth++
+                            ')', ']' -> depth--
+                            ',' -> if (depth == 0) given++
                         }
+                    }
+                    checked++
+                    if (given < need) {
+                        val line = src.substring(0, m.range.first).count { it == '\n' } + 1
+                        failures += "${file.name}:$line  $name 传了 $given 个，需 $need 个"
+                    }
                 }
-        }
+            }
 
-        // checked 必须 > 0，否则说明根本没扫到资源（测试形同虚设）
         assertThat(checked).isGreaterThan(0)
         assertThat(failures).isEmpty()
     }
