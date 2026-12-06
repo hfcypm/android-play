@@ -95,8 +95,19 @@ class LabToolReorderAdapter(
 
     override fun onBindViewHolder(holder: ToolViewHolder, position: Int) {
         val tool = items[position]
-        holder.bind(tool, position == 0)
+        // 只有用户自定义过顺序时，才在第一位标「置顶」，让人一眼看出“这是我自己排的”。
+        holder.bind(tool, showPinnedBadge = position == 0 && isCustomOrder)
     }
+
+    /** 当前顺序是否来自用户的拖拽（未自定义时第 1 位不需要「置顶」标记）。 */
+    var isCustomOrder: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (items.isNotEmpty()) {
+                notifyItemChanged(0)
+            }
+        }
 
     inner class ToolViewHolder(itemView: LinearLayout) : RecyclerView.ViewHolder(itemView) {
 
@@ -156,11 +167,11 @@ class LabToolReorderAdapter(
             itemView.addView(dragHandle)
         }
 
-        fun bind(tool: LabTool, isFirst: Boolean) {
+        fun bind(tool: LabTool, showPinnedBadge: Boolean) {
             badge.text = tool.badge
             title.text = context.getString(tool.titleRes)
             desc.text = context.getString(tool.descRes)
-            if (isFirst) {
+            if (showPinnedBadge) {
                 pin.text = context.getString(DesignR.string.lab_reorder_pinned)
                 pin.visibility = View.VISIBLE
                 pin.background = GradientDrawable().apply {

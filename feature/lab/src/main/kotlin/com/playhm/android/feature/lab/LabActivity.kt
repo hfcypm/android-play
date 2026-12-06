@@ -222,6 +222,7 @@ class LabActivity : AppCompatActivity() {
             tools = orderedLabTools,
             onToolClick = { tool -> openTool(tool) },
         )
+        adapter.isCustomOrder = storedLabOrder.isNotEmpty()
         labToolAdapter = adapter
         val recycler = RecyclerView(this).apply {
             id = R.id.rvLabTools
@@ -1463,6 +1464,7 @@ class LabActivity : AppCompatActivity() {
         val encoded = LabToolOrdering.encode(order)
         if (encoded == storedLabOrder) return
         storedLabOrder = encoded
+        labToolAdapter?.isCustomOrder = encoded.isNotEmpty()
         lifecycleScope.launch {
             settingsRepository.setLabToolOrder(encoded)
         }
