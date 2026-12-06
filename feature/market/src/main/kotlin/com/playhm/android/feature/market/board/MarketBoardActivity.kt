@@ -44,7 +44,9 @@ import com.playhm.android.feature.market.MarketExtras
 import com.playhm.android.feature.market.MarketStrings
 import com.playhm.android.feature.market.databinding.ActivityMarketBoardBinding
 import com.playhm.android.feature.market.databinding.ItemMarketQuoteRowBinding
+import com.playhm.android.feature.market.detail.StockDetailActivity
 import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
+import com.playhm.android.feature.market.search.SymbolBridge
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -108,8 +110,10 @@ class MarketBoardActivity : AppCompatActivity() {
         stateController.hide()
 
         adapter = QuoteRowAdapter(palette) { row ->
+            // 个股走原有的详情页（盘口/分时/K 线交互更完整）；
+            // 板块与指数没有「个股详情」，仍用模块内的 StockQuoteDetailActivity。
             startActivity(
-                StockQuoteDetailActivity.createIntent(this, row.secId, row.name),
+                StockDetailActivity.createIntent(this, SymbolBridge.secIdToSymbol(row.secId), row.name),
             )
         }
         sectorAdapter = SectorRowAdapter(palette) { bar ->

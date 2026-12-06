@@ -48,6 +48,12 @@
             android:exported="false"
             android:theme="@style/Theme.PlayHM" />
 
+        <!-- 个股详情（原有的完整页：盘口五档 / 分时 / K 线交互 / 自选股） -->
+        <activity
+            android:name="com.playhm.android.feature.market.detail.StockDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
         <activity
             android:name="com.playhm.android.feature.market.watchlist.MarketWatchlistActivity"
             android:exported="false"

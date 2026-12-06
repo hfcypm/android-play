@@ -24,9 +24,8 @@ import com.playhm.android.core.ui.ext.attachInfiniteScrollListener
 import com.playhm.android.core.ui.view.market.QuoteColors
 import com.playhm.android.core.ui.view.market.QuotePalette
 import com.playhm.android.feature.market.databinding.ActivityMarketWatchlistBinding
-import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
+import com.playhm.android.feature.market.detail.StockDetailActivity
 import com.playhm.android.feature.market.search.MarketSearchActivity
-import com.playhm.android.feature.market.search.SymbolBridge
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -94,10 +93,10 @@ class MarketWatchlistActivity : AppCompatActivity() {
         adapter = MarketWatchlistAdapter(
             onClick = { item ->
                 startActivity(
-                    StockQuoteDetailActivity.createIntent(
+                    StockDetailActivity.createIntent(
                         context = this,
-                        secId = SymbolBridge.symbolToSecId(item.symbol),
-                        name = item.name.ifBlank { item.code },
+                        symbol = item.symbol,
+                        initialName = item.name.ifBlank { item.code },
                     ),
                 )
             },
