@@ -2,6 +2,7 @@ package com.playhm.android.core.data.market
 
 import com.google.common.truth.Truth.assertThat
 import com.playhm.android.core.data.market.source.MarketParsers
+import com.playhm.android.core.model.market.BreadthBucket
 import com.playhm.android.core.model.market.TickSide
 import com.playhm.android.core.model.market.TradingCalendar
 import org.junit.Test
@@ -362,4 +363,60 @@ class MarketParserTest {
             .toEpochMilli()
         assertThat(TradingCalendar.todayDateString(millis)).isEqualTo("2024-12-05")
     }
+
+    // ── 涨跌分布 fenbu ─────────────────────────────────────────────────────────
+
+    /**
+     * 真实上游是**数组**：`data.fenbu = [{"-11":3},{"-10":12},...,{"11":2}]`。
+     *
+     * 早期实现按 `JsonObject` 解析（`entry.key → count`），遇到数组直接 `as? JsonObject` 得 null
+     * 并被 `?: emptyList()` 吞掉，于是 buckets 恒为空 → 涨跌分布图永远是「—」，
+     * 而且因为没抛异常，仓库层的本地聚合兜底也永远不会触发。
+     */
+    @Test
+    fun `parseEmBreadthBuckets handles array shaped fenbu`() {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"rc":0,"data":{"fenbu":[{"-11":3},{"-10":12},{"-1":211},{"0":143},{"1":305},{"10":7},{"11":2}]}}""",
+        ) as kotlinx.serialization.json.JsonObject
+
+        val buckets = MarketParsers.parseEmBreadthBuckets(root)
+
+        assertThat(buckets).hasSize(7)
+        assertThat(buckets.first()).isEqualTo(BreadthBucket(-11, 3))
+        assertThat(buckets.last()).isEqualTo(BreadthBucket(11, 2))
+        assertThat(buckets.map { it.pct }).isEqualTo(listOf(-11, -10, -1, 0, 1, 10, 11))
+    }
+
+    /** 也兼容对象形态（老文档 / 某些返回）：`{"-11":3,"0":143}`。 */
+    @Test
+    fun `parseEmBreadthBuckets handles object shaped fenbu`() {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"rc":0,"data":{"fenbu":{"-10":88,"0":143,"10":5}}}""",
+        ) as kotlinx.serialization.json.JsonObject
+
+        val buckets = MarketParsers.parseEmBreadthBuckets(root)
+
+        assertThat(buckets).hasSize(3)
+        assertThat(buckets.map { it.pct }).isEqualTo(listOf(-10, 0, 10))
+        assertThat(buckets[1]).isEqualTo(BreadthBucket(0, 143))
+    }
+
+    /**
+     * 「拿到响应但解析不出分桶」必须**抛异常**，否则仓库层不会切兜底，
+     * UI 只会看到一张空图（这正是线上表现）。
+     */
+    @Test
+    fun `parseEmBreadthBuckets throws when fenbu missing`() {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"rc":0,"data":{"other":1}}""",
+        ) as kotlinx.serialization.json.JsonObject
+
+        try {
+            MarketParsers.parseEmBreadthBuckets(root)
+            throw AssertionError("缺失 fenbu 时应当抛异常以便触发兜底")
+        } catch (e: com.playhm.android.core.common.error.WanError) {
+            assertThat(e.kind).isEqualTo(com.playhm.android.core.common.error.WanErrorKind.PARSE)
+        }
+    }
+
 }

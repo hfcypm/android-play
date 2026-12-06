@@ -1,15 +1,19 @@
 package com.playhm.android.core.data.market.source
 
+import com.playhm.android.core.common.error.WanError
+import com.playhm.android.core.data.market.asDoubleOrNull
 import com.playhm.android.core.data.market.epochSecondsToMillis
 import com.playhm.android.core.data.market.num
 import com.playhm.android.core.data.market.text
+import com.playhm.android.core.model.market.BreadthBucket
 import com.playhm.android.core.model.market.Candle
 import com.playhm.android.core.model.market.MinutePoint
 import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TickSide
-import kotlinx.serialization.json.JsonObject
 import java.net.URLEncoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * 行情原始文本 → 领域模型 的**纯函数解析器**。
@@ -259,6 +263,55 @@ internal object MarketParsers {
             limitDown = null,
             updatedAtMillis = obj.epochSecondsToMillis("f124", System.currentTimeMillis()),
         )
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 东财 getTopicZDFenBu（涨跌分布）
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * 解析 `getTopicZDFenBu` 的 `data.fenbu`，返回按涨跌幅升序的分桶。
+     *
+     * **上游有两种形态**，都必须兼容：
+     * - 数组：`[{"-11":3},{"-10":12},...,{"11":2}]`（当前实测形态，见 docs/07 §1.3）
+     * - 对象：`{"-11":3,"-10":12,...}`（早期文档形态）
+     *
+     * key 是涨跌幅整数区间，value 是家数；负=跌、0=平、正=涨。
+     *
+     * 解析不出任何分桶时**抛异常**，而不是返回空列表 —— 空列表会被仓库层当成
+     * 「取数成功但没数据」，从而跳过本地聚合兜底，UI 上就是一张永远的「—」。
+     */
+    fun parseEmBreadthBuckets(root: JsonObject): List<BreadthBucket> {
+        val data = root["data"] as? JsonObject ?: throw WanError.parse("涨跌分布 data 为空")
+        val fenbu = data["fenbu"] ?: throw WanError.parse("涨跌分布缺 fenbu 字段")
+
+        val raw: List<Pair<String, Int>> = when (fenbu) {
+            is JsonArray -> fenbu.flatMap { element ->
+                // 数组元素本身是 {"<区间>": <家数>} 的单键对象
+                (element as? JsonObject)?.entries.orEmpty().mapNotNull { entry ->
+                    val count = entry.value.asDoubleOrNull()?.toInt() ?: return@mapNotNull null
+                    entry.key to count
+                }
+            }
+            is JsonObject -> fenbu.entries.mapNotNull { entry ->
+                val count = entry.value.asDoubleOrNull()?.toInt() ?: return@mapNotNull null
+                entry.key to count
+            }
+            else -> emptyList()
+        }
+
+        val buckets = raw
+            .mapNotNull { (key, count) ->
+                // key 可能是 "-11" / "10" / ">=11" 这类写法 → 只认纯整数，其余忽略
+                key.trim().toIntOrNull()?.let { BreadthBucket(it, count) }
+            }
+            .sortedBy { it.pct }
+
+        if (buckets.isEmpty()) {
+            throw WanError.parse("涨跌分布分桶为空（fenbu 形态=${fenbu::class.simpleName}）")
+        }
+        return buckets
     }
 
 }
