@@ -572,7 +572,8 @@ class PlayHmAppSmokeTest {
                 val tabBar = activity.findViewById<android.view.ViewGroup>(
                     com.playhm.android.feature.market.R.id.tabBarMarketHub,
                 )
-                // 两个文字页签
+                // 必须是两个文字页签。容错降级会只剩 1 个 —— 那就说明有真实故障，
+                // 测试必须在这里失败，而不是被「能打开就算过」掩盖掉。
                 assertThat(tabBar).isNotNull()
                 assertThat(tabBar.childCount).isEqualTo(2)
 

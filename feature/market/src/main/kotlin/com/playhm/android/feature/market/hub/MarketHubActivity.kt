@@ -48,6 +48,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import timber.log.Timber
 
 /**
  * 行情 Hub：指数横滑条 + 涨跌分布 + 涨停池 + 六张模块卡。
@@ -151,29 +152,56 @@ class MarketHubActivity : AppCompatActivity() {
     /** 用于淡出结束后隐藏旧面板；Fragment/Activity 重建时要能取消。 */
     private val hideHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /**
+     * 页签初始化。
+     *
+     * 已做容错：页签本身是「锦上添花」，任何一步失败都不该让整页闪退 ——
+     * 失败时降级为「只有行情页、没有自选页签」，并把异常打进 logcat。
+     */
     private fun setupTabBar(savedInstanceState: Bundle?) {
-        binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_market))
-        binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_watchlist))
-        binding.tabBarMarketHub.onTabSelected = { index -> switchTab(index, animate = true) }
+        // 自选页签是可选能力：ViewModel 取不到就算了，不能让整页挂掉。
+        val watchlistReady = runCatching {
+            // 触发 ViewModel 创建（Hilt 注入链有问题会在这里抛）
+            watchlistViewModel
+            true
+        }.onFailure {
+            Timber.e(it, "market hub: 自选 ViewModel 创建失败，降级为单页签")
+        }.getOrDefault(false)
 
-        // 自选面板：列表项进个股详情，空态 CTA 进搜索
-        binding.watchlistPaneMarketHub.setPalette(palette)
-        binding.watchlistPaneMarketHub.bind(
-            viewModel = watchlistViewModel,
-            onClick = { item ->
-                startActivity(
-                    StockDetailActivity.createIntent(
-                        context = this,
-                        symbol = item.symbol,
-                        initialName = item.name.ifBlank { item.code },
-                    ),
+        runCatching {
+            binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_market))
+            if (watchlistReady) {
+                binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_watchlist))
+            }
+            binding.tabBarMarketHub.onTabSelected = { index -> switchTab(index, animate = true) }
+        }.onFailure {
+            Timber.e(it, "market hub: 页签栏构建失败")
+        }
+
+        if (watchlistReady) {
+            runCatching {
+                binding.watchlistPaneMarketHub.setPalette(palette)
+                binding.watchlistPaneMarketHub.bind(
+                    viewModel = watchlistViewModel,
+                    onClick = { item ->
+                        startActivity(
+                            StockDetailActivity.createIntent(
+                                context = this,
+                                symbol = item.symbol,
+                                initialName = item.name.ifBlank { item.code },
+                            ),
+                        )
+                    },
+                    onSearch = { startActivity(MarketSearchActivity.createIntent(this)) },
                 )
-            },
-            onSearch = { startActivity(MarketSearchActivity.createIntent(this)) },
-        )
+            }.onFailure {
+                Timber.e(it, "market hub: 自选面板绑定失败")
+            }
+        }
 
         val initial = savedInstanceState?.getInt(KEY_ACTIVE_TAB, TAB_MARKET) ?: TAB_MARKET
-        switchTab(initial, animate = false)
+        runCatching { switchTab(initial, animate = false) }
+            .onFailure { Timber.e(it, "market hub: 初始页签切换失败") }
     }
 
     /**
