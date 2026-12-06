@@ -165,7 +165,7 @@ class StockMarketNetworkDataSource internal constructor(
 
         val fallbackList = mutableListOf<StockQuoteDetail>()
         var lastError: Throwable? = primaryAttempt.exceptionOrNull()
-        for (sym in normalized.take(12)) {
+        for (sym in normalized.take(30)) {
             runCatching { fetchSingleQuoteViaEastMoney(sym) }
                 .onSuccess { fallbackList += it }
                 .onFailure {

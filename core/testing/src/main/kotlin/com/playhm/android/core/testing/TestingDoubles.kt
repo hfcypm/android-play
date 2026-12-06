@@ -44,6 +44,8 @@ import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.TreeSection
 import com.playhm.android.core.model.User
 import com.playhm.android.core.model.UserSettings
+import com.playhm.android.core.model.WatchlistStockItem
+import com.playhm.android.core.model.WatchlistStockPage
 import com.playhm.android.core.model.WxChapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -493,6 +495,119 @@ class FakeStockMarketRepository : StockMarketRepository {
                 source = "腾讯行情",
             ),
         )
+    }
+
+    private val watchlistFlow = MutableStateFlow<List<WatchlistStockItem>>(emptyList())
+    private var watchlistClock: Long = 1_700_000_000_000L
+
+    override val watchlistSymbols: Flow<Set<String>> =
+        watchlistFlow.map { items -> LinkedHashSet(items.map { it.symbol }) }
+
+    override val watchlistCount: Flow<Int> =
+        watchlistFlow.map { it.size }
+
+    override fun observeIsInWatchlist(symbol: String): Flow<Boolean> {
+        val norm = symbol.trim().lowercase(java.util.Locale.ROOT)
+        return watchlistFlow.map { list -> list.any { it.symbol == norm } }
+    }
+
+    override suspend fun getWatchlistPage(
+        page: Int,
+        pageSize: Int,
+        refreshLiveQuotes: Boolean,
+    ): AppResult<WatchlistStockPage> {
+        val safePage = page.coerceAtLeast(1)
+        val safeSize = pageSize.coerceAtLeast(1)
+        val all = watchlistFlow.value.sortedByDescending { it.addedAt }
+        val offset = (safePage - 1) * safeSize
+        val slice = if (offset >= all.size) {
+            emptyList()
+        } else {
+            all.subList(offset, minOf(offset + safeSize, all.size))
+        }
+        val quoteMap = catalog.associate { it.second.symbol to it.second }
+        val enriched = if (refreshLiveQuotes) {
+            slice.map { item ->
+                val live = quoteMap[item.symbol]
+                if (live != null) {
+                    item.copy(
+                        name = live.name.ifBlank { item.name },
+                        board = live.board,
+                        price = live.price,
+                        change = live.change,
+                        changePercent = live.changePercent,
+                    )
+                } else {
+                    item
+                }
+            }
+        } else {
+            slice
+        }
+        return AppResult.Success(
+            WatchlistStockPage(
+                items = enriched,
+                page = safePage,
+                pageSize = safeSize,
+                totalCount = all.size,
+                hasMore = offset + enriched.size < all.size,
+            ),
+        )
+    }
+
+    override suspend fun addToWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard,
+        price: Double?,
+        change: Double?,
+        changePercent: Double?,
+    ) {
+        val norm = symbol.trim().lowercase(java.util.Locale.ROOT)
+        if (norm.isBlank()) return
+        watchlistClock += 1L
+        val cleanCode = code.trim().ifBlank { norm.drop(2) }
+        watchlistFlow.update { current ->
+            val existing = current.firstOrNull { it.symbol == norm }
+            val newItem = WatchlistStockItem(
+                symbol = norm,
+                code = cleanCode,
+                name = name.trim().ifBlank { existing?.name ?: cleanCode },
+                board = board,
+                price = price ?: existing?.price,
+                change = change ?: existing?.change,
+                changePercent = changePercent ?: existing?.changePercent,
+                addedAt = watchlistClock,
+            )
+            listOf(newItem) + current.filterNot { it.symbol == norm }
+        }
+    }
+
+    override suspend fun removeFromWatchlist(symbol: String) {
+        val norm = symbol.trim().lowercase(java.util.Locale.ROOT)
+        watchlistFlow.update { current -> current.filterNot { it.symbol == norm } }
+    }
+
+    override suspend fun toggleWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard,
+        price: Double?,
+        change: Double?,
+        changePercent: Double?,
+    ): Boolean {
+        val norm = symbol.trim().lowercase(java.util.Locale.ROOT)
+        if (norm.isBlank()) return false
+        val exists = watchlistFlow.value.any { it.symbol == norm }
+        return if (exists) {
+            removeFromWatchlist(norm)
+            false
+        } else {
+            addToWatchlist(norm, code, name, board, price, change, changePercent)
+            true
+        }
     }
 
     private fun sampleQuote(

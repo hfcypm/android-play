@@ -120,3 +120,35 @@ data class StockKlineSeries(
     val bars: List<StockCandleBar>,
     val source: String = "",
 )
+
+/**
+ * Local database watchlist item (`自选股`) sorted by [addedAt] descending so newly added
+ * watchlist stocks always appear at index 0 (first position), with optional cached live quote
+ * fields updated via 30-per-page batch quote refreshes.
+ */
+data class WatchlistStockItem(
+    val symbol: String, // normalized e.g. "sh600519"
+    val code: String, // 6-digit e.g. "600519"
+    val name: String,
+    val board: StockMarketBoard = StockMarketBoard.SH_MAIN,
+    val price: Double? = null,
+    val change: Double? = null,
+    val changePercent: Double? = null,
+    val addedAt: Long = 0L,
+) {
+    val displayCode: String
+        get() = "${symbol.take(2).uppercase()}.$code"
+
+    companion object {
+        const val PAGE_SIZE: Int = 30
+    }
+}
+
+data class WatchlistStockPage(
+    val items: List<WatchlistStockItem>,
+    val page: Int,
+    val pageSize: Int = WatchlistStockItem.PAGE_SIZE,
+    val totalCount: Int,
+    val hasMore: Boolean,
+)
+

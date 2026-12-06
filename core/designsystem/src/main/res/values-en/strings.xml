@@ -212,8 +212,8 @@
     <string name="lab_run_get">GET Raw Response</string>
     <string name="lab_run_get_typed">GET Typed Parse</string>
     <string name="lab_run_post">POST JSON</string>
-    <string name="lab_stock_flash_title">A-Share 24h Flash</string>
-    <string name="lab_stock_flash_desc">7×24 live A-share market dispatches · 30/page</string>
+    <string name="lab_stock_flash_title">A-Share Watchlist &amp; 24h Flash</string>
+    <string name="lab_stock_flash_desc">Local DB Watchlist + 7×24 live dispatches · 30/page</string>
     <string name="stock_flash_subtitle">Real-time Shanghai &amp; Shenzhen market telegraph</string>
     <string name="stock_flash_live_badge">LIVE · 7×24</string>
     <string name="stock_flash_loaded_count">%1$d loaded · 30 per page</string>
@@ -264,6 +264,19 @@
     <string name="stock_metric_limit_down">Limit Dn</string>
     <string name="stock_metric_outer_inner">Outer/Inner</string>
     <string name="stock_market_disclaimer">Public market feed (forward-adjusted QFQ) for learning &amp; reference only; not investment advice.</string>
+    <string name="stock_watchlist_add">+ Watch</string>
+    <string name="stock_watchlist_added">Watched</string>
+    <string name="stock_watchlist_toast_added">Added to Watchlist: %1$s (#1)</string>
+    <string name="stock_watchlist_toast_removed">Removed from Watchlist: %1$s</string>
+    <string name="stock_hub_title">A-Share Hub</string>
+    <string name="stock_hub_tab_watchlist">Watchlist</string>
+    <string name="stock_hub_tab_flash">A-Share 24h Flash</string>
+    <string name="stock_watchlist_subtitle">Local DB Watchlist · Newly added stocks pinned first</string>
+    <string name="stock_watchlist_loaded_count">%1$d total · %2$d loaded · 30/page</string>
+    <string name="stock_watchlist_empty_title">Watchlist is Empty</string>
+    <string name="stock_watchlist_empty_desc">Tap "A-Share" on the top right to search and add stocks to your local watchlist</string>
+    <string name="stock_watchlist_empty_cta">+ Search &amp; Add Stocks</string>
+    <string name="stock_watchlist_remove_desc">Remove from watchlist</string>
 
     <!-- Navigation & UI Aliases -->
     <string name="nav_back">Back</string>

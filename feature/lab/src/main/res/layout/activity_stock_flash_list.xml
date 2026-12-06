@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -42,9 +41,9 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/lab_stock_flash_title"
+                android:text="@string/stock_hub_title"
                 android:textColor="?attr/palTextPrimary"
-                android:textSize="18sp"
+                android:textSize="17.5sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -87,102 +86,49 @@
                 app:tint="?attr/palTextSecondary" />
         </LinearLayout>
 
-        <!-- Modern Live Market Telegraph Banner Card -->
+        <!-- Dual-Tab Segmented Bar: [自选股 | A股24小时快讯] (Tap or Swipe Left/Right) -->
         <LinearLayout
-            android:id="@+id/cardFlashLiveHeader"
+            android:id="@+id/layoutStockHubTabBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_glass_card"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_segmented_track"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp">
+            android:padding="3dp">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="24dp"
-                android:background="@drawable/bg_accent_pill_button"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp">
-
-                <View
-                    android:id="@+id/viewLivePulseDot"
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:background="@drawable/bg_circle_glass_button"
-                    android:backgroundTint="@color/white" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:text="@string/stock_flash_live_badge"
-                    android:textColor="@color/white"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/tabStockHubWatchlist"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/stock_hub_tab_watchlist"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvFlashSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/stock_flash_subtitle"
-                    android:textColor="?attr/palTextPrimary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvFlashMetaStats"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="?attr/palTextTertiary"
-                    android:textSize="11sp"
-                    tools:text="新浪7×24 · 已加载 30 条 · 每页 30 条" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tabStockHubFlash"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/stock_hub_tab_flash"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Feed List + Pull-to-Refresh + Infinite Scroll -->
-        <FrameLayout
+        <!-- Horizontal Swipeable ViewPager2 Hosting [Page 0: Watchlist, Page 1: 24h Flash] -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/vpStockHub"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-                android:id="@+id/swipeStockFlash"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvStockFlash"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:paddingHorizontal="12dp"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="28dp" />
-            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
-            <include
-                android:id="@+id/stateStockFlash"
-                layout="@layout/view_page_state"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-        </FrameLayout>
+            android:layout_weight="1" />
     </LinearLayout>
 </FrameLayout>

@@ -102,6 +102,8 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)
+    testImplementation(projects.core.database)
+    testImplementation(libs.room.runtime)
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.truth)
