@@ -703,31 +703,6 @@ class FakeMarketRepository(
             updatedAtMillis = 1_700_000_000_000L + reads * 1000L,
         )
     }
-}
-
-/** 与 `DefaultMarketRepository.aggregateBreadth` 等价的纯函数（fake 不能直接依赖 Android 模块外的实现类）。 */
-internal object DefaultBreadthCalculator {
-    fun aggregate(rows: List<QuoteRow>, limitPct: Int): MarketBreadth {
-        val priced = rows.filter { it.changePct != null }
-        val up = priced.count { (it.changePct ?: 0.0) > 0 }
-        val down = priced.count { (it.changePct ?: 0.0) < 0 }
-        return MarketBreadth(
-            buckets = (-limitPct..limitPct).map { pct ->
-                BreadthBucket(pct, priced.count { kotlin.math.round(it.changePct ?: 0.0).toInt() == pct })
-            },
-            upCount = up,
-            downCount = down,
-            flatCount = priced.size - up - down,
-            limitUpCount = priced.count { (it.changePct ?: 0.0) >= limitPct - 0.5 },
-            limitDownCount = priced.count { (it.changePct ?: 0.0) <= -limitPct + 0.5 },
-            brokenLimitCount = 0,
-            maxStreakBoards = 0,
-            maxStreakName = null,
-            local = true,
-            limitLadder = StreakLadder(),
-        )
-    }
-
     // ── 搜索 / 自选股（内存态，供 feature 单测使用）──────────────────────────
 
     /** 搜索结果内置几只常见标的，按代码/名称/拼音前缀匹配。 */
@@ -879,4 +854,29 @@ internal object DefaultBreadthCalculator {
             isIndex = candidate.board == StockMarketBoard.INDEX,
         )
     }
+}
+
+/** 与 `DefaultMarketRepository.aggregateBreadth` 等价的纯函数（fake 不能直接依赖 Android 模块外的实现类）。 */
+internal object DefaultBreadthCalculator {
+    fun aggregate(rows: List<QuoteRow>, limitPct: Int): MarketBreadth {
+        val priced = rows.filter { it.changePct != null }
+        val up = priced.count { (it.changePct ?: 0.0) > 0 }
+        val down = priced.count { (it.changePct ?: 0.0) < 0 }
+        return MarketBreadth(
+            buckets = (-limitPct..limitPct).map { pct ->
+                BreadthBucket(pct, priced.count { kotlin.math.round(it.changePct ?: 0.0).toInt() == pct })
+            },
+            upCount = up,
+            downCount = down,
+            flatCount = priced.size - up - down,
+            limitUpCount = priced.count { (it.changePct ?: 0.0) >= limitPct - 0.5 },
+            limitDownCount = priced.count { (it.changePct ?: 0.0) <= -limitPct + 0.5 },
+            brokenLimitCount = 0,
+            maxStreakBoards = 0,
+            maxStreakName = null,
+            local = true,
+            limitLadder = StreakLadder(),
+        )
+    }
+
 }
