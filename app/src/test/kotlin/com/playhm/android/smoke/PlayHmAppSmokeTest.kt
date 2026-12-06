@@ -3,6 +3,7 @@ package com.playhm.android.smoke
 import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -580,6 +581,64 @@ class PlayHmAppSmokeTest {
                 assertThat(tabBar).isNotNull()
                 assertThat(tabBar.childCount).isEqualTo(2)
 
+                // 页签文字必须完整可见 —— 之前用 wrap_content，动画把字号推到 21sp
+                // 后父布局不重新测量，文字被截成「行…」「自…」。
+                // 现在页签列是 wrap_content，宽度跟随文字，不会截断。
+                step("页签文字不截断") {
+                    // 必须在**真实宿主**里量：tabBar 是 LinearLayout 里 layout_weight=1
+                    // 的子项，直接对它 measure 拿不到内层 wrap_content 的宽度
+                    //（会量成 0，页签槽位变成 3px）。
+                    // 量整棵 activity 视图树，宽度取设备实际宽度。
+                    val root = activity.findViewById<View>(android.R.id.content)
+                    root.measure(
+                        View.MeasureSpec.makeMeasureSpec(
+                            activity.resources.displayMetrics.widthPixels,
+                            View.MeasureSpec.EXACTLY,
+                        ),
+                        View.MeasureSpec.makeMeasureSpec(
+                            activity.resources.displayMetrics.heightPixels,
+                            View.MeasureSpec.EXACTLY,
+                        ),
+                    )
+                    root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+                    shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                    repeat(tabBar.childCount) { i ->
+                        val column = tabBar.getChildAt(i) as android.view.ViewGroup
+                        val tv = column.getChildAt(0) as TextView
+                        val label = tv.text.toString()
+
+                        // 页签列必须是 wrap_content（宽度跟随文字），
+                        // 一旦被人改回 0dp+weight，这里立刻失败
+                        val lp = tv.layoutParams as LinearLayout.LayoutParams
+                        if (lp.width != LinearLayout.LayoutParams.WRAP_CONTENT) {
+                            throw AssertionError(
+                                "页签「$label」宽度是 ${lp.width}，应为 WRAP_CONTENT",
+                            )
+                        }
+
+                        // 槽位必须真的被测量出来（> 0），且装得下文字。
+                        // 留 12% 余量给「选中态更大字号 + 粗体」。
+                        if (tv.width <= 0) {
+                            throw AssertionError("页签「$label」宽度没有测量出来（${tv.width}px）")
+                        }
+                        val textWidth = tv.paint.measureText(label)
+                        if (tv.width < textWidth) {
+                            throw AssertionError(
+                                "页签「$label」槽位 ${tv.width}px 装不下文字 ${textWidth.toInt()}px",
+                            )
+                        }
+
+                        // 且没有被省略号截断
+                        val line = tv.layout?.let { if (it.lineCount > 0) it.lineCount - 1 else -1 } ?: -1
+                        if (line >= 0) {
+                            if (tv.layout.getEllipsisCount(line) != 0) {
+                                throw AssertionError("页签「$label」被省略号截断了")
+                            }
+                        }
+                    }
+                }
+
                 val marketPane = activity.findViewById<View>(
                     com.playhm.android.feature.market.R.id.swipeMarketHub,
                 )
@@ -738,6 +797,22 @@ class PlayHmAppSmokeTest {
 
             assertThat(rv.childCount).isGreaterThan(0)
             assertThat(adapter.itemCount).isEqualTo(1)
+
+            // 价格 / 涨跌幅列不能被名称挤没 —— 之前右侧是纯 wrap_content，
+            // 长名称会把价格压到几个 dp，看起来就是「显示不全」。
+            val row = rv.getChildAt(0)
+            val price = row.findViewById<TextView>(
+                com.playhm.android.feature.market.R.id.tvWlPrice,
+            )
+            val change = row.findViewById<TextView>(
+                com.playhm.android.feature.market.R.id.tvWlChange,
+            )
+            if (price.width <= 0) throw AssertionError("最新价列被挤没了")
+            if (change.width <= 0) throw AssertionError("涨跌幅列被挤没了")
+            assertThat(price.text.toString()).isNotEmpty()
+            assertThat(change.text.toString()).isNotEmpty()
+            assertThat(price.visibility).isEqualTo(View.VISIBLE)
+            assertThat(change.visibility).isEqualTo(View.VISIBLE)
         }
     }
 

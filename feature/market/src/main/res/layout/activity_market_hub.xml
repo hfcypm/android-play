@@ -15,19 +15,24 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!--
+          顶栏高度：52dp 的 toolbar_height 在 20sp 页签 + 下划线 + 上下 padding 之后
+          几乎没有余量（系统字体放大后文字会被裁掉）。这里改成 wrap_content +
+          48dp 下限，由内容自己决定高度，并在垂直方向留出 4dp 缓冲。
+        -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/toolbar_height"
+            android:minHeight="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp">
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp">
 
             <ImageButton
                 android:id="@+id/btnMarketHubBack"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_circle_glass_button"
                 android:contentDescription="@string/nav_back"
                 android:padding="8dp"
@@ -35,16 +40,21 @@
                 app:tint="?attr/palTextPrimary" />
 
             <!-- 左上角文字切换（行情 / 自选）—— 选中项会放大并带 accent 下划线 -->
+            <!--
+              页签栏尽量吃满剩余宽度：两个页签各占 1/2（内部 weight=1），
+              宽度由容器分配、与字号无关，动画放宽字号时不会重新测量、也不会截断。
+            -->
             <com.playhm.android.feature.market.hub.MarketTabBar
                 android:id="@+id/tabBarMarketHub"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/btnMarketHubRefresh"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_circle_glass_button"
                 android:contentDescription="@string/common_refresh"
                 android:padding="9dp"
@@ -53,9 +63,9 @@
 
             <ImageButton
                 android:id="@+id/btnMarketHubColorScheme"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/bg_circle_glass_button"
                 android:contentDescription="@string/market_color_scheme_toggle"
                 android:padding="9dp"

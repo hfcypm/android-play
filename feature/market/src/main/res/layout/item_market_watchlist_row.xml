@@ -1,14 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自选股列表行：名称 + 代码 / 最新价 / 涨跌幅 / 移除按钮。 -->
+<!--
+  自选股列表行：名称 + 板块标签 + 代码 / 最新价 / 涨跌幅 / 移除按钮。
+
+  宽度分配（关键）：
+  - 左侧名称块 `0dp + weight=1`，吃掉所有剩余宽度；
+  - 右侧价格块 `wrap_content` 但给 `minWidth=76dp`，保证「1528.00」「+2.21%」
+    这类最长的数值不会被压成两行或被裁掉；
+  - 移除按钮固定 34dp。
+
+  之前价格块是纯 `wrap_content`，当名称很长（如「中国石油化工股份」）时，
+  LinearLayout 会先满足前面 wrap_content 的子项，右侧价格被挤到只剩几个 dp，
+  表现为「价格/涨跌幅显示不全」。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="60dp"
+    android:minHeight="58dp"
     android:orientation="horizontal"
     android:paddingHorizontal="16dp"
-    android:paddingVertical="8dp">
+    android:paddingVertical="7dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -24,20 +36,24 @@
 
             <TextView
                 android:id="@+id/tvWlName"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="?attr/palTextPrimary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+            <!-- 板块标签：主板/创业/科创/北交 最多 2 个字，限制宽度防止挤掉名称 -->
             <TextView
                 android:id="@+id/tvWlBoard"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"
                 android:background="@drawable/bg_chip_neutral"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:paddingHorizontal="4dp"
                 android:paddingVertical="1dp"
                 android:textColor="?attr/palTextTertiary"
@@ -48,7 +64,9 @@
             android:id="@+id/tvWlCode"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textColor="?attr/palTextTertiary"
             android:textSize="11sp" />
     </LinearLayout>
@@ -56,33 +74,39 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:gravity="end"
+        android:minWidth="78dp"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/tvWlPrice"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
             android:textColor="?attr/palTextPrimary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvWlChange"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
             android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/btnWlRemove"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="8dp"
         android:background="@drawable/bg_circle_glass_button"
-        android:minWidth="34dp"
-        android:minHeight="34dp"
         android:gravity="center"
         android:text="−"
         android:textColor="?attr/palTextTertiary"
