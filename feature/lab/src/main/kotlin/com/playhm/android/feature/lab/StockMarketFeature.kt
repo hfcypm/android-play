@@ -63,6 +63,7 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,13 +71,20 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 // =============================================================================
-// 1. A-Share Stock Search ViewModel, Adapter & Activity
+// 1. A-Share Stock Search ViewModel, Adapter & Activity (+ Right-Side Watchlist Button)
 // =============================================================================
+
+data class WatchlistToggleEvent(
+    val symbol: String,
+    val displayName: String,
+    val added: Boolean,
+)
 
 data class StockSearchUiState(
     val query: String = "",
@@ -84,6 +92,7 @@ data class StockSearchUiState(
     val results: List<StockSearchCandidate> = emptyList(),
     val coreIndices: List<StockQuoteDetail> = emptyList(),
     val hotStocks: List<StockSearchCandidate> = emptyList(),
+    val watchlistSymbols: Set<String> = emptySet(),
     val error: Throwable? = null,
 )
 
@@ -97,10 +106,18 @@ class StockSearchViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(StockSearchUiState())
     val uiState: StateFlow<StockSearchUiState> = _uiState.asStateFlow()
 
+    private val _watchlistEvents = Channel<WatchlistToggleEvent>(Channel.BUFFERED)
+    val watchlistEvents = _watchlistEvents.receiveAsFlow()
+
     private var activeSearchJob: Job? = null
 
     init {
         loadDiscoveryQuotes()
+        viewModelScope.launch {
+            stockMarketRepository.watchlistSymbols.collect { symbols ->
+                _uiState.update { it.copy(watchlistSymbols = symbols) }
+            }
+        }
         viewModelScope.launch {
             queryFlow
                 .debounce(260L)
@@ -135,6 +152,27 @@ class StockSearchViewModel @Inject constructor(
 
     fun refreshDiscovery() {
         loadDiscoveryQuotes()
+    }
+
+    fun toggleWatchlist(candidate: StockSearchCandidate) {
+        viewModelScope.launch {
+            val added = stockMarketRepository.toggleWatchlist(
+                symbol = candidate.symbol,
+                code = candidate.code,
+                name = candidate.name,
+                board = candidate.board,
+                price = candidate.price,
+                change = candidate.change,
+                changePercent = candidate.changePercent,
+            )
+            _watchlistEvents.send(
+                WatchlistToggleEvent(
+                    symbol = candidate.symbol,
+                    displayName = candidate.name.ifBlank { candidate.code },
+                    added = added,
+                ),
+            )
+        }
     }
 
     private fun loadDiscoveryQuotes() {
@@ -214,7 +252,18 @@ class StockSearchViewModel @Inject constructor(
 
 class StockSearchResultAdapter(
     private val onClick: (StockSearchCandidate) -> Unit,
+    private val onToggleWatchlist: (StockSearchCandidate) -> Unit,
 ) : ListAdapter<StockSearchCandidate, StockSearchResultAdapter.ViewHolder>(DiffCallback) {
+
+    private var watchedSymbols: Set<String> = emptySet()
+
+    fun updateWatchedSymbols(symbols: Set<String>) {
+        if (watchedSymbols == symbols) return
+        watchedSymbols = symbols
+        if (itemCount > 0) {
+            notifyItemRangeChanged(0, itemCount)
+        }
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemStockSearchResultBinding.inflate(
@@ -222,19 +271,22 @@ class StockSearchResultAdapter(
             parent,
             false,
         )
-        return ViewHolder(binding, onClick)
+        return ViewHolder(binding, onClick, onToggleWatchlist)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        val item = getItem(position)
+        val norm = item.symbol.lowercase(Locale.ROOT)
+        holder.bind(item, isWatched = norm in watchedSymbols)
     }
 
     class ViewHolder(
         private val binding: ItemStockSearchResultBinding,
         private val onClick: (StockSearchCandidate) -> Unit,
+        private val onToggleWatchlist: (StockSearchCandidate) -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: StockSearchCandidate) {
+        fun bind(item: StockSearchCandidate, isWatched: Boolean) {
             val ctx = binding.root.context
             binding.tvItemStockName.text = item.name.ifBlank { item.displayCode }
             val isEn = ctx.resources.configuration.locales.get(0)?.language == "en"
@@ -265,7 +317,14 @@ class StockSearchResultAdapter(
                 setColor(if (pct != null) palette.pillColorForDelta(pct) else palette.flatBadgeBg)
             }
 
+            styleWatchlistCapsuleButton(
+                button = binding.btnItemToggleWatchlist,
+                isWatched = isWatched,
+                palette = palette,
+            )
+
             binding.cardStockSearchItem.setOnClickListener { onClick(item) }
+            binding.btnItemToggleWatchlist.setOnClickListener { onToggleWatchlist(item) }
         }
     }
 
@@ -308,10 +367,15 @@ class StockSearchActivity : AppCompatActivity() {
         binding.btnSearchBack.setOnClickListener { finish() }
         binding.btnRefreshIndices.setOnClickListener { viewModel.refreshDiscovery() }
 
-        resultAdapter = StockSearchResultAdapter { candidate ->
-            saveRecentStock(candidate)
-            openStockDetail(candidate.symbol, candidate.name)
-        }
+        resultAdapter = StockSearchResultAdapter(
+            onClick = { candidate ->
+                saveRecentStock(candidate)
+                openStockDetail(candidate.symbol, candidate.name)
+            },
+            onToggleWatchlist = { candidate ->
+                viewModel.toggleWatchlist(candidate)
+            },
+        )
         binding.rvStockSearchResults.layoutManager = LinearLayoutManager(this)
         binding.rvStockSearchResults.adapter = resultAdapter
 
@@ -353,6 +417,8 @@ class StockSearchActivity : AppCompatActivity() {
                 binding.scrollSearchDiscovery.isVisible = !hasQuery
                 binding.layoutSearchResultsPanel.isVisible = hasQuery
 
+                resultAdapter.updateWatchedSymbols(state.watchlistSymbols)
+
                 if (hasQuery) {
                     resultAdapter.submitList(state.results)
                     binding.tvSearchResultsSummary.text =
@@ -367,8 +433,23 @@ class StockSearchActivity : AppCompatActivity() {
                     }
                 } else {
                     renderCoreIndices(state.coreIndices)
-                    renderHotStocks(state.hotStocks)
+                    renderHotStocks(state.hotStocks, state.watchlistSymbols)
                 }
+            }
+        }
+
+        launchOnStarted {
+            viewModel.watchlistEvents.collect { evt ->
+                val msgRes = if (evt.added) {
+                    DesignR.string.stock_watchlist_toast_added
+                } else {
+                    DesignR.string.stock_watchlist_toast_removed
+                }
+                Toast.makeText(
+                    this@StockSearchActivity,
+                    getString(msgRes, evt.displayName),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -440,7 +521,10 @@ class StockSearchActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderHotStocks(stocks: List<StockSearchCandidate>) {
+    private fun renderHotStocks(
+        stocks: List<StockSearchCandidate>,
+        watchedSymbols: Set<String>,
+    ) {
         binding.containerHotStocks.removeAllViews()
         stocks.forEach { item ->
             val rowBinding = ItemStockSearchResultBinding.inflate(
@@ -448,10 +532,17 @@ class StockSearchActivity : AppCompatActivity() {
                 binding.containerHotStocks,
                 false,
             )
-            StockSearchResultAdapter.ViewHolder(rowBinding) { picked ->
-                saveRecentStock(picked)
-                openStockDetail(picked.symbol, picked.name)
-            }.bind(item)
+            val isWatched = item.symbol.lowercase(Locale.ROOT) in watchedSymbols
+            StockSearchResultAdapter.ViewHolder(
+                binding = rowBinding,
+                onClick = { picked ->
+                    saveRecentStock(picked)
+                    openStockDetail(picked.symbol, picked.name)
+                },
+                onToggleWatchlist = { picked ->
+                    viewModel.toggleWatchlist(picked)
+                },
+            ).bind(item, isWatched = isWatched)
             binding.containerHotStocks.addView(rowBinding.root)
         }
     }
@@ -495,7 +586,6 @@ class StockSearchActivity : AppCompatActivity() {
             }
             currentRow?.addView(chip)
         }
-        // Pad trailing slots so chips keep uniform width
         val rem = recents.size % 3
         if (rem != 0) {
             repeat(3 - rem) {
@@ -583,13 +673,14 @@ class StockSearchActivity : AppCompatActivity() {
 }
 
 // =============================================================================
-// 2. Stock Detail ViewModel & Activity (Quote + Pankou + Intraday/K-Line + 5-Level Book)
+// 2. Stock Detail ViewModel & Activity (Quote + Pankou + Intraday/K-Line + Watchlist)
 // =============================================================================
 
 data class StockDetailUiState(
     val symbol: String,
     val initialName: String = "",
     val quote: StockQuoteDetail? = null,
+    val isInWatchlist: Boolean = false,
     val isQuoteLoading: Boolean = true,
     val selectedPeriod: StockChartPeriod = StockChartPeriod.INTRADAY_1D,
     val intradaySeries: StockIntradaySeries? = null,
@@ -615,12 +706,47 @@ class StockDetailViewModel @Inject constructor(
     )
     val uiState: StateFlow<StockDetailUiState> = _uiState.asStateFlow()
 
+    private val _watchlistEvents = Channel<WatchlistToggleEvent>(Channel.BUFFERED)
+    val watchlistEvents = _watchlistEvents.receiveAsFlow()
+
     private val intradayCache = mutableMapOf<Int, StockIntradaySeries>()
     private val klineCache = mutableMapOf<StockChartPeriod, List<StockCandleBar>>()
     private var chartJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            stockMarketRepository.observeIsInWatchlist(symbol).collect { watched ->
+                _uiState.update { it.copy(isInWatchlist = watched) }
+            }
+        }
         refreshAll(forceChartReload = true)
+    }
+
+    fun toggleWatchlist() {
+        val snapshot = _uiState.value
+        val quote = snapshot.quote
+        val code = quote?.code ?: symbol.drop(2)
+        val name = quote?.name?.ifBlank { snapshot.initialName } ?: snapshot.initialName.ifBlank { code }
+        val board = quote?.board ?: inferBoardFromSymbol(symbol)
+
+        viewModelScope.launch {
+            val added = stockMarketRepository.toggleWatchlist(
+                symbol = symbol,
+                code = code,
+                name = name,
+                board = board,
+                price = quote?.price,
+                change = quote?.change,
+                changePercent = quote?.changePercent,
+            )
+            _watchlistEvents.send(
+                WatchlistToggleEvent(
+                    symbol = symbol,
+                    displayName = name,
+                    added = added,
+                ),
+            )
+        }
     }
 
     fun selectPeriod(period: StockChartPeriod) {
@@ -736,6 +862,15 @@ class StockDetailViewModel @Inject constructor(
             }
         }
     }
+
+    private fun inferBoardFromSymbol(sym: String): StockMarketBoard = when {
+        sym.startsWith("bj") -> StockMarketBoard.BJ
+        sym.startsWith("sh68") -> StockMarketBoard.SH_STAR
+        sym.startsWith("sz30") -> StockMarketBoard.SZ_CHINEXT
+        sym.startsWith("sh000") || sym.startsWith("sz399") -> StockMarketBoard.INDEX
+        sym.startsWith("sz") -> StockMarketBoard.SZ_MAIN
+        else -> StockMarketBoard.SH_MAIN
+    }
 }
 
 @AndroidEntryPoint
@@ -780,6 +915,14 @@ class StockDetailActivity : AppCompatActivity() {
         binding.btnStockDetailSearch.setOnClickListener {
             startActivity(StockSearchActivity.createIntent(this))
         }
+        // Both top-right toolbar button and Pankou card top-right button toggle local DB watchlist
+        binding.btnStockDetailWatchlist.setOnClickListener {
+            viewModel.toggleWatchlist()
+        }
+        binding.btnPankouWatchlist.setOnClickListener {
+            viewModel.toggleWatchlist()
+        }
+
         binding.layoutToolbarStockIdentity.setOnClickListener {
             val code = viewModel.uiState.value.quote?.code ?: viewModel.uiState.value.symbol.drop(2)
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -801,6 +944,16 @@ class StockDetailActivity : AppCompatActivity() {
         launchOnStarted {
             viewModel.uiState.collect { state ->
                 binding.swipeRefreshStockDetail.isRefreshing = state.isQuoteLoading && state.quote != null
+                styleWatchlistCapsuleButton(
+                    button = binding.btnStockDetailWatchlist,
+                    isWatched = state.isInWatchlist,
+                    palette = palette,
+                )
+                styleWatchlistCapsuleButton(
+                    button = binding.btnPankouWatchlist,
+                    isWatched = state.isInWatchlist,
+                    palette = palette,
+                )
                 renderToolbarAndHero(state, palette)
                 renderPeriodTabStyles(state.selectedPeriod, palette)
                 renderChartSection(state)
@@ -808,6 +961,21 @@ class StockDetailActivity : AppCompatActivity() {
                     renderPankouMetrics(quote, palette)
                     renderOrderBook(quote, palette)
                 }
+            }
+        }
+
+        launchOnStarted {
+            viewModel.watchlistEvents.collect { evt ->
+                val msgRes = if (evt.added) {
+                    DesignR.string.stock_watchlist_toast_added
+                } else {
+                    DesignR.string.stock_watchlist_toast_removed
+                }
+                Toast.makeText(
+                    this@StockDetailActivity,
+                    getString(msgRes, evt.displayName),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -1069,7 +1237,7 @@ class StockDetailActivity : AppCompatActivity() {
         // Render side-by-side 2-column order book: Left = Bid 1..5 (买盘), Right = Ask 1..5 (卖盘)
         for (i in 0 until 5) {
             val bid = bidsTopDown[i]
-            val ask = asksTopDown[4 - i] // Pair Buy 1 with Sell 1 on top row for rapid spread reading
+            val ask = asksTopDown[4 - i]
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1126,7 +1294,6 @@ class StockDetailActivity : AppCompatActivity() {
             }
         }
 
-        // Depth bar proportional background
         val ratio = (level.volumeHands.toFloat() / maxVol.toFloat()).coerceIn(0f, 1f)
         if (ratio > 0f) {
             val depthView = View(this).apply {
@@ -1233,8 +1400,35 @@ class StockDetailActivity : AppCompatActivity() {
 }
 
 // =============================================================================
-// Shared A-Share Color Semantics (Red Up / Green Down, Dark & Light Adaptive)
+// Shared A-Share Color Semantics & Watchlist Button Styling
 // =============================================================================
+
+internal fun styleWatchlistCapsuleButton(
+    button: TextView,
+    isWatched: Boolean,
+    palette: StockColorPalette,
+) {
+    val ctx = button.context
+    if (isWatched) {
+        button.text = "✓ ${ctx.getString(DesignR.string.stock_watchlist_added)}"
+        button.setTextColor(palette.secondaryText)
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = ctx.dp(999).toFloat()
+            setColor(PlayHmThemeManager.resolveAttrColor(ctx, DesignR.attr.palPill))
+            setStroke(ctx.dp(1), PlayHmThemeManager.resolveAttrColor(ctx, DesignR.attr.palCardBorder))
+        }
+    } else {
+        button.text = ctx.getString(DesignR.string.stock_watchlist_add)
+        button.setTextColor(palette.accent)
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = ctx.dp(999).toFloat()
+            setColor(ColorUtils.setAlphaComponent(palette.accent, 24))
+            setStroke(ctx.dp(1), palette.accent)
+        }
+    }
+}
 
 internal class StockColorPalette private constructor(
     val isDark: Boolean,
