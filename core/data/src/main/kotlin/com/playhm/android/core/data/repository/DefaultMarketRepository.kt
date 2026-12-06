@@ -37,6 +37,9 @@ import com.playhm.android.core.model.market.SectorKind
 import com.playhm.android.core.model.market.SectorRow
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TradingCalendar
+import com.playhm.android.core.model.StockChartPeriod
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
 import com.playhm.android.core.model.StockMarketBoard
 import com.playhm.android.core.model.StockQuoteDetail
 import com.playhm.android.core.model.StockSearchCandidate
@@ -455,6 +458,19 @@ class DefaultMarketRepository @Inject constructor(
 
     override suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>> =
         runWanCatching { searchSource.fetchBatchQuotes(symbols) }
+
+    override suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail> =
+        runWanCatching { searchSource.fetchStockQuote(symbol) }
+
+    override suspend fun getIntradaySeries(symbol: String, days: Int): AppResult<StockIntradaySeries> =
+        runWanCatching { searchSource.fetchIntradaySeries(symbol, days) }
+
+    override suspend fun getKlineSeries(
+        symbol: String,
+        period: StockChartPeriod,
+        count: Int,
+    ): AppResult<StockKlineSeries> =
+        runWanCatching { searchSource.fetchKlineSeries(symbol, period, count) }
 
     // ── 自选股（本地 Room）────────────────────────────────────────────────────
     //

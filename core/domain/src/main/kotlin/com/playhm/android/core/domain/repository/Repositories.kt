@@ -34,6 +34,9 @@ import com.playhm.android.core.model.ProjectTab
 import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.StockFlashPage
+import com.playhm.android.core.model.StockChartPeriod
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
 import com.playhm.android.core.model.StockMarketBoard
 import com.playhm.android.core.model.StockQuoteDetail
 import com.playhm.android.core.model.StockSearchCandidate
@@ -260,6 +263,19 @@ interface MarketRepository {
 
     /** 批量快照（自选股列表用；一次请求最多 60 个 symbol）。 */
     suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>>
+
+    /** 单只标的的实时报价 + 五档盘口（lab 详情页迁移后仍用它）。 */
+    suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail>
+
+    /** 分时序列；[days] = 1 或 5。含均价线。 */
+    suspend fun getIntradaySeries(symbol: String, days: Int = 1): AppResult<StockIntradaySeries>
+
+    /** 前复权 K 线（日/周/月），带 MA5/10/20。 */
+    suspend fun getKlineSeries(
+        symbol: String,
+        period: StockChartPeriod = StockChartPeriod.KLINE_DAY,
+        count: Int = 120,
+    ): AppResult<StockKlineSeries>
 
     // ── 自选股（本地 Room，符号形如 `sh600519`）────────────────────────────
 

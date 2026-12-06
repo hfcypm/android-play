@@ -32,6 +32,11 @@ import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.StockFlashItem
 import com.playhm.android.core.model.StockFlashPage
+import com.playhm.android.core.model.StockCandleBar
+import com.playhm.android.core.model.StockChartPeriod
+import com.playhm.android.core.model.StockIntradayPoint
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
 import com.playhm.android.core.model.StockMarketBoard
 import com.playhm.android.core.model.StockQuoteDetail
 import com.playhm.android.core.model.StockSearchCandidate
@@ -740,6 +745,61 @@ class FakeMarketRepository(
                 fakeStockQuote(symbol)
             },
         )
+    }
+
+    override suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail> {
+        if (failNext()) return AppResult.Error(WanError.network("fake failure"))
+        val quote = fakeStockQuote(symbol.lowercase())
+            ?: return AppResult.Error(WanError.network("fake failure"))
+        return AppResult.Success(quote)
+    }
+
+    override suspend fun getIntradaySeries(symbol: String, days: Int): AppResult<StockIntradaySeries> {
+        if (failNext()) return AppResult.Error(WanError.network("fake failure"))
+        // 简易匀速上行的分时；分时页只要有点可画即可。
+        val points = (0 until 60).map { i ->
+            StockIntradayPoint(
+                time = "09:%02d".format(30 + i % 30),
+                price = 10.0 + i * 0.01,
+                avgPrice = 10.0 + i * 0.008,
+                volumeHands = 1200L,
+            )
+        }
+        return AppResult.Success(
+            StockIntradaySeries(
+                symbol = symbol,
+                days = days,
+                prevClose = 10.0,
+                points = points,
+            ),
+        )
+    }
+
+    override suspend fun getKlineSeries(
+        symbol: String,
+        period: StockChartPeriod,
+        count: Int,
+    ): AppResult<StockKlineSeries> {
+        if (failNext()) return AppResult.Error(WanError.network("fake failure"))
+        val bars = (0 until count).map { i ->
+            val open = 10.0 + i * 0.05
+            val close = open + if (i % 2 == 0) 0.08 else -0.06
+            StockCandleBar(
+                date = "2025-01-%02d".format((i % 28) + 1),
+                open = open,
+                close = close,
+                high = maxOf(open, close) + 0.05,
+                low = minOf(open, close) - 0.05,
+                volumeHands = 5200L,
+                amountYuan = 5.2e6,
+                changePercent = (close - open) / open * 100.0,
+                turnoverRate = 1.1,
+                ma5 = close - 0.02,
+                ma10 = close - 0.04,
+                ma20 = close - 0.06,
+            )
+        }
+        return AppResult.Success(StockKlineSeries(symbol = symbol, period = period, bars = bars))
     }
 
     override val watchlistSymbols: Flow<Set<String>> = watchlistFlow.asStateFlow()

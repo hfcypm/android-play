@@ -33,7 +33,7 @@ import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.view.market.QuoteColors
 import com.playhm.android.core.ui.view.market.QuotePalette
-import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
+import com.playhm.android.feature.market.detail.StockDetailActivity
 import com.playhm.android.feature.market.databinding.ActivityMarketSearchBinding
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -48,7 +48,7 @@ import kotlinx.coroutines.runBlocking
  * - **发现态**（输入为空）：核心指数 + 热门股，都可以直接点进详情；
  * - **结果态**（输入非空）：结果列表，右侧 `+`/`✓` 收藏。
  *
- * 点结果进入**本模块**的 `StockQuoteDetailActivity`（旧 lab 详情页已删除）。
+ * 点结果进入 `StockDetailActivity`（原有的个股详情页，盘口/分时/K线交互更完整）。
  */
 @AndroidEntryPoint
 class MarketSearchActivity : AppCompatActivity() {
@@ -120,11 +120,12 @@ class MarketSearchActivity : AppCompatActivity() {
     private fun setupResultList() {
         adapter = MarketSearchAdapter(
             onClick = { candidate ->
+                // 个股走原详情页（用户反馈那一版更好）；板块/指数仍可用新详情页。
                 startActivity(
-                    StockQuoteDetailActivity.createIntent(
+                    StockDetailActivity.createIntent(
                         context = this,
-                        secId = SymbolBridge.candidateToSecId(candidate),
-                        name = candidate.name.ifBlank { candidate.code },
+                        symbol = candidate.symbol,
+                        initialName = candidate.name.ifBlank { candidate.code },
                     ),
                 )
             },
@@ -190,10 +191,10 @@ class MarketSearchActivity : AppCompatActivity() {
                     boardLabel = null,
                     onClick = {
                         startActivity(
-                            StockQuoteDetailActivity.createIntent(
+                            StockDetailActivity.createIntent(
                                 context = this,
-                                secId = SymbolBridge.symbolToSecId(quote.symbol),
-                                name = quote.name,
+                                symbol = quote.symbol,
+                                initialName = quote.name,
                             ),
                         )
                     },
@@ -215,10 +216,10 @@ class MarketSearchActivity : AppCompatActivity() {
                     boardLabel = candidate.board.labelZh,
                     onClick = {
                         startActivity(
-                            StockQuoteDetailActivity.createIntent(
+                            StockDetailActivity.createIntent(
                                 context = this,
-                                secId = SymbolBridge.candidateToSecId(candidate),
-                                name = candidate.name.ifBlank { candidate.code },
+                                symbol = candidate.symbol,
+                                initialName = candidate.name.ifBlank { candidate.code },
                             ),
                         )
                     },
