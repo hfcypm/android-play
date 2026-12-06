@@ -25,8 +25,10 @@ import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
 import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
+import com.playhm.android.feature.lab.StockDetailActivity
 import com.playhm.android.feature.lab.StockFlashDetailActivity
 import com.playhm.android.feature.lab.StockFlashListActivity
+import com.playhm.android.feature.lab.StockSearchActivity
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -409,6 +411,120 @@ class PlayHmAppSmokeTest {
                     assertThat(titleView.text.toString()).contains("沪深两市实时快讯 #1")
                     assertThat(contentView.text.toString()).contains("半导体、算力基础设施与先进制造板块")
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `smoke 09 - Both top-right A-Share search entries open StockSearchActivity and navigate to StockDetailActivity with Pankou and Intraday K-Line switching`() {
+        // Entry 1: LabActivity flash card top-right search capsule
+        ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                val searchBtn = activity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.btnLabStockSearch,
+                )
+                assertThat(searchBtn).isNotNull()
+                searchBtn.performClick()
+                val next = shadowOf(activity).nextStartedActivity
+                assertThat(next).isNotNull()
+                assertThat(next.component?.className).isEqualTo(StockSearchActivity::class.java.name)
+            }
+        }
+
+        // Entry 2: StockFlashListActivity toolbar top-right search capsule
+        ActivityScenario.launch<StockFlashListActivity>(StockFlashListActivity.createIntent(appContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                val toolbarSearchBtn = activity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.btnFlashStockSearch,
+                )
+                assertThat(toolbarSearchBtn).isNotNull()
+                toolbarSearchBtn.performClick()
+                val next = shadowOf(activity).nextStartedActivity
+                assertThat(next).isNotNull()
+                assertThat(next.component?.className).isEqualTo(StockSearchActivity::class.java.name)
+            }
+        }
+
+        // StockSearchActivity -> query "600519" -> click result -> StockDetailActivity -> switch Intraday / K-Line
+        var detailIntent: android.content.Intent? = null
+        ActivityScenario.launch<StockSearchActivity>(StockSearchActivity.createIntent(appContext)).use { searchScenario ->
+            searchScenario.onActivity { searchActivity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val indicesContainer = searchActivity.findViewById<android.widget.LinearLayout>(
+                    com.playhm.android.feature.lab.R.id.containerCoreIndices,
+                )
+                assertThat(indicesContainer.childCount).isEqualTo(3)
+
+                val queryEdit = searchActivity.findViewById<android.widget.EditText>(
+                    com.playhm.android.feature.lab.R.id.etStockSearchQuery,
+                )
+                queryEdit.setText("600519")
+                queryEdit.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+
+                val rv = searchActivity.findViewById<androidx.recyclerview.widget.RecyclerView>(
+                    com.playhm.android.feature.lab.R.id.rvStockSearchResults,
+                )
+                assertThat(rv.visibility).isEqualTo(View.VISIBLE)
+                assertThat(rv.adapter?.itemCount).isGreaterThan(0)
+
+                rv.measure(
+                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+                )
+                rv.layout(0, 0, 1080, 1920)
+                val firstHolder = rv.findViewHolderForAdapterPosition(0)
+                assertThat(firstHolder).isNotNull()
+                firstHolder!!.itemView.performClick()
+
+                detailIntent = shadowOf(searchActivity).nextStartedActivity
+                assertThat(detailIntent).isNotNull()
+                assertThat(detailIntent!!.component?.className).isEqualTo(StockDetailActivity::class.java.name)
+            }
+        }
+
+        ActivityScenario.launch<StockDetailActivity>(detailIntent!!).use { detailScenario ->
+            detailScenario.onActivity { detailActivity ->
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                val stockName = detailActivity.findViewById<TextView>(
+                    com.playhm.android.feature.lab.R.id.tvStockDetailName,
+                )
+                val latestPrice = detailActivity.findViewById<TextView>(
+                    com.playhm.android.feature.lab.R.id.tvHeroLatestPrice,
+                )
+                val pankouGrid = detailActivity.findViewById<android.widget.LinearLayout>(
+                    com.playhm.android.feature.lab.R.id.containerPankouGrid,
+                )
+                val orderBookCard = detailActivity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.cardStockOrderBook,
+                )
+                val qfqBadge = detailActivity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.tvChartQfqBadge,
+                )
+                assertThat(stockName.text.toString()).isEqualTo("贵州茅台")
+                assertThat(latestPrice.text.toString()).isEqualTo("1528.00")
+                assertThat(pankouGrid.childCount).isEqualTo(5) // 15 metrics across 5 rows of 3
+                assertThat(orderBookCard.visibility).isEqualTo(View.VISIBLE)
+                assertThat(qfqBadge.visibility).isEqualTo(View.GONE)
+
+                // Switch from Intraday 1D -> Day K -> Week K -> Month K -> 5D
+                detailActivity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.tabPeriodKlineDay,
+                ).performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(qfqBadge.visibility).isEqualTo(View.VISIBLE)
+
+                detailActivity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.tabPeriodKlineWeek,
+                ).performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(qfqBadge.visibility).isEqualTo(View.VISIBLE)
+
+                detailActivity.findViewById<View>(
+                    com.playhm.android.feature.lab.R.id.tabPeriodIntraday5d,
+                ).performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                assertThat(qfqBadge.visibility).isEqualTo(View.GONE)
             }
         }
     }

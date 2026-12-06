@@ -20,6 +20,7 @@ import com.playhm.android.core.domain.repository.MineRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockFlashRepository
+import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.Article
 import com.playhm.android.core.model.CoinRankEntry
@@ -29,11 +30,17 @@ import com.playhm.android.core.model.HistoryEntry
 import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockFlashPage
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
+import com.playhm.android.core.model.StockQuoteDetail
+import com.playhm.android.core.model.StockSearchCandidate
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.User
 import com.playhm.android.core.model.UserSettings
 import com.playhm.android.core.network.client.StockFlashNetworkDataSource
+import com.playhm.android.core.network.client.StockMarketNetworkDataSource
 import com.playhm.android.core.network.client.WanHttpClient
 import com.playhm.android.core.network.dto.CoinPageDto
 import com.playhm.android.core.network.dto.CoinRankPageDto
@@ -450,6 +457,40 @@ class DefaultStockFlashRepository @Inject constructor(
             cursor = cursor,
             pageSize = pageSize,
         )
+    }
+}
+
+@Singleton
+class DefaultStockMarketRepository @Inject constructor(
+    private val dataSource: StockMarketNetworkDataSource,
+) : StockMarketRepository {
+
+    override suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>> =
+        runWanCatching {
+            dataSource.searchStocks(keyword)
+        }
+
+    override suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>> =
+        runWanCatching {
+            dataSource.fetchBatchQuotes(symbols)
+        }
+
+    override suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail> =
+        runWanCatching {
+            dataSource.fetchStockQuote(symbol)
+        }
+
+    override suspend fun getIntradaySeries(symbol: String, days: Int): AppResult<StockIntradaySeries> =
+        runWanCatching {
+            dataSource.fetchIntradaySeries(symbol, days)
+        }
+
+    override suspend fun getKlineSeries(
+        symbol: String,
+        period: StockChartPeriod,
+        count: Int,
+    ): AppResult<StockKlineSeries> = runWanCatching {
+        dataSource.fetchKlineSeries(symbol, period, count)
     }
 }
 

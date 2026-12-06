@@ -291,6 +291,10 @@ class LabActivity : AppCompatActivity() {
         val titleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
         }
         titleRow.addView(
             TextView(this).apply {
@@ -316,13 +320,46 @@ class LabActivity : AppCompatActivity() {
                 }
             },
         )
+        titleRow.addView(
+            View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            },
+        )
+        // Top-right A-Share search quick capsule button on the flash entry card
+        titleRow.addView(
+            LinearLayout(this).apply {
+                id = R.id.btnLabStockSearch
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(999).toFloat()
+                    setColor(attrColor(DesignR.attr.palPill))
+                    setStroke(dp(1), accent)
+                }
+                setPadding(dp(9), dp(4), dp(9), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    startActivity(StockSearchActivity.createIntent(this@LabActivity))
+                }
+                addView(
+                    TextView(this@LabActivity).apply {
+                        text = "🔍 ${getString(DesignR.string.stock_search_entry_short)}"
+                        textSize = 11.5f
+                        paint.isFakeBoldText = true
+                        setTextColor(accent)
+                    },
+                )
+            },
+        )
         textCol.addView(titleRow)
         textCol.addView(
             TextView(this).apply {
                 text = getString(DesignR.string.lab_stock_flash_desc)
                 textSize = 12f
                 setTextColor(attrColor(DesignR.attr.palTextSecondary))
-                setPadding(0, dp(2), 0, 0)
+                setPadding(0, dp(4), 0, 0)
             },
         )
         card.addView(badgeView)
