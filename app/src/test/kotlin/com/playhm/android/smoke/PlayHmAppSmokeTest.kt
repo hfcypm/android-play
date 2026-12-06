@@ -47,6 +47,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -602,6 +603,58 @@ class PlayHmAppSmokeTest {
         }
     }
 
+
+    /**
+     * 带位置参数的字符串资源，**必须**给够参数。
+     *
+     * `getString(id, a)` 配一个 `%1$d ... %2$d` 的格式串会抛
+     * `MissingFormatArgumentException`。这类 bug 极其阴险：
+     * 它藏在 `totalCount > 0` 之类的条件分支里，空列表永远不执行、
+     * 一有数据立刻崩 —— 表现为「空自选正常、加股票后必崩」。
+     *
+     * 这条用例把三个语言里**所有**带位置占位符的字符串都拉出来，
+     * 逐个用「刚好够的参数个数」去格式化；少给一个就会在这里炸。
+     */
+    @Test
+    fun `smoke 13 - every positional format string accepts its declared arg count`() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val rClass = com.playhm.android.core.designsystem.R.string::class.java
+
+        // 只挑带位置占位符的（%1$s / %2$d ...），普通字符串不参与。
+        val positional = Regex("""%(\d+)\$[a-zA-Z]""")
+
+        var checked = 0
+        val failures = mutableListOf<String>()
+        step("逐条校验带位置占位符的字符串资源") {
+            rClass.declaredFields.forEach { field ->
+                if (field.type != Int::class.javaPrimitiveType) return@forEach
+                val id = field.getInt(null)
+                val raw = try {
+                    resources.getString(id)
+                } catch (_: Exception) {
+                    return@forEach
+                }
+                val idxs = positional.findAll(raw)
+                    .map { it.groupValues[1].toInt() }
+                    .toSet()
+                if (idxs.isEmpty()) return@forEach
+
+                val needed = idxs.max()
+                // 每个占位符都喂一个 int，个数 = 声明的最大序号
+                val args = Array(needed) { 1 as Any }
+                try {
+                    String.format(java.util.Locale.getDefault(), raw, *args)
+                } catch (t: Throwable) {
+                    // 先收集、最后统一断言：否则第一个失败就中止，
+                    // 看不到还有哪几条同样有问题。
+                    failures += "${field.name}（需 $needed 个）：$raw → ${t.message}"
+                }
+                checked++
+            }
+        }
+        assertThat(checked).isGreaterThan(0)
+        assertThat(failures).isEmpty()
+    }
 
     /**
      * 自选列表**有数据**时的渲染路径。

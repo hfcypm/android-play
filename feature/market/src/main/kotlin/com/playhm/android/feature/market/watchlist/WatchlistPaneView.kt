@@ -119,7 +119,15 @@ class WatchlistPaneView @JvmOverloads constructor(
                     }
 
                     binding.tvWatchlistSubtitle.text = if (state.totalCount > 0) {
-                        context.getString(DesignR.string.stock_watchlist_loaded_count, state.totalCount)
+                        // ⚠️ 这个格式串有**两个**占位符（%1$d 总数 / %2$d 已加载），
+                        // 只传一个会抛 MissingFormatArgumentException。
+                        // 它被 totalCount > 0 挡着 —— 空库永远不执行、一加股票立刻执行，
+                        // 正是「空列表正常、有数据就崩」的真凶。
+                        context.getString(
+                            DesignR.string.stock_watchlist_loaded_count,
+                            state.totalCount,
+                            state.items.size,
+                        )
                     } else {
                         ""
                     }
