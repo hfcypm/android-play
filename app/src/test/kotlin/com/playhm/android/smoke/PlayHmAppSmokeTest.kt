@@ -627,9 +627,13 @@ class PlayHmAppSmokeTest {
         val failures = mutableListOf<String>()
         var checked = 0
 
+        // R 是编译期生成的类，直接用 `R.string::class.java` 在某些 AGP 版本下
+        // 会解析失败（Unresolved reference 'string'），按名字加载最稳。
+        val stringClass = Class.forName("com.playhm.android.R\$string")
+
         step("逐条校验带位置占位符的字符串资源") {
             // 用应用 R.string 的字段名，去合并资源表里按名字取 id
-            R.string::class.java.declaredFields.forEach { field ->
+            stringClass.declaredFields.forEach { field ->
                 if (field.type != Int::class.javaPrimitiveType) return@forEach
                 if (!field.name.all { it.isLetterOrDigit() || it == '_' }) return@forEach
                 val resId = resources.getIdentifier(
