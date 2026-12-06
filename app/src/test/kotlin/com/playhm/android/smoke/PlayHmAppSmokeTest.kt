@@ -71,6 +71,14 @@ class PlayHmAppSmokeTest {
     @get:Rule(order = 1)
     val mainDispatcherRule = MainDispatcherRule()
 
+    /** 把某一步失败包装成「第几步 + 原始堆栈」，避免只看到一行 FAILED。 */
+    private fun <T> step(label: String, block: () -> T): T =
+        try {
+            block()
+        } catch (t: Throwable) {
+            throw AssertionError("步骤「$label」失败:\n${t.stackTraceToString()}", t)
+        }
+
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
@@ -554,6 +562,10 @@ class PlayHmAppSmokeTest {
             throw AssertionError("MarketHubActivity 启动即崩溃:\n$trace", failure)
         }
         launched.getOrThrow().use { scenario ->
+            // 分步断言：每一步单独标注，崩在哪一步一眼可见
+            step("inflate + onCreate 完成") {
+                scenario.onActivity { shadowOf(android.os.Looper.getMainLooper()).idle() }
+            }
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
@@ -575,13 +587,13 @@ class PlayHmAppSmokeTest {
                 assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
 
                 // 点第二个页签 → 切到自选
-                (tabBar.getChildAt(1) as View).performClick()
+                step("点击自选页签") { (tabBar.getChildAt(1) as View).performClick() }
                 shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(watchlistPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(marketPane.visibility).isEqualTo(View.GONE)
 
                 // 再切回行情
-                (tabBar.getChildAt(0) as View).performClick()
+                step("点击行情页签") { (tabBar.getChildAt(0) as View).performClick() }
                 shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(marketPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
