@@ -544,7 +544,16 @@ class PlayHmAppSmokeTest {
      */
     @Test
     fun `smoke 11 - MarketHubActivity opens and switches between market and watchlist tabs`() {
-        ActivityScenario.launch<MarketHubActivity>(MarketHubActivity.createIntent(appContext)).use { scenario ->
+        // 显式捕获并把堆栈打进断言消息 —— 否则 CI 只报 "FAILED"，拿不到根因
+        val launched = runCatching {
+            ActivityScenario.launch<MarketHubActivity>(MarketHubActivity.createIntent(appContext))
+        }
+        val failure = launched.exceptionOrNull()
+        if (failure != null) {
+            val trace = failure.stackTraceToString()
+            throw AssertionError("MarketHubActivity 启动即崩溃:\n$trace", failure)
+        }
+        launched.getOrThrow().use { scenario ->
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
