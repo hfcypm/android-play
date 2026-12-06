@@ -21,6 +21,7 @@ import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.SectorRow
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.feature.market.MarketExtras
+import com.playhm.android.feature.market.search.SymbolBridge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -86,6 +87,9 @@ data class QuoteDetailUiState(
      * UI 据此把对应页签整块隐藏，而不是留一张永远空的卡片。
      */
     val isBoard: Boolean = false,
+
+    /** 是否已加入自选（板块没有收藏概念，恒为 false）。 */
+    val isInWatchlist: Boolean = false,
 )
 
 /**
@@ -137,6 +141,46 @@ class QuoteDetailViewModel @Inject constructor(
     init {
         loadSnapshot(forceRefresh = false)
         loadChart()
+        observeWatchlist()
+    }
+
+    // ── 自选股 ───────────────────────────────────────────────────────────────
+
+    /**
+     * 订阅本地自选股集合，驱动顶栏星标状态。
+     *
+     * 为什么监听整个集合而不是 `observeIsInWatchlist(symbol)`？
+     * 后者需要 `sh/sz` 前缀的 symbol，而本页只有 secId；用集合 + 前端换算更省事，
+     * 且集合本身很轻（几十个字符串），不会成为性能问题。板块直接跳过。
+     */
+    private fun observeWatchlist() {
+        if (_uiState.value.isBoard) return
+        viewModelScope.launch {
+            repository.watchlistSymbols.collect { symbols ->
+                val symbol = SymbolBridge.secIdToSymbol(secId)
+                _uiState.update { it.copy(isInWatchlist = symbols.contains(symbol)) }
+            }
+        }
+    }
+
+    /** 顶栏星标点击：收藏 / 取消收藏。板块不参与。 */
+    fun toggleWatchlist() {
+        val state = _uiState.value
+        if (state.isBoard) return
+        val symbol = SymbolBridge.secIdToSymbol(secId)
+        val snapshot = state.snapshot
+        viewModelScope.launch {
+            val added = repository.toggleWatchlist(
+                symbol = symbol,
+                code = state.code,
+                name = state.name.ifBlank { snapshot?.name.orEmpty() },
+                board = SymbolBridge.boardOf(secId),
+                price = snapshot?.price,
+                change = snapshot?.changeAmount,
+                changePercent = snapshot?.changePct,
+            )
+            _uiState.update { it.copy(isInWatchlist = added) }
+        }
     }
 
     // ── 快照 ─────────────────────────────────────────────────────────────────

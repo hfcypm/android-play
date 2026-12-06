@@ -9,9 +9,7 @@ import com.playhm.android.core.common.result.runWanCatching
 import com.playhm.android.core.common.url.UrlPolicy
 import com.playhm.android.core.data.cache.PublicCacheCoordinator
 import com.playhm.android.core.database.dao.HistoryDao
-import com.playhm.android.core.database.dao.WatchlistStockDao
 import com.playhm.android.core.database.entity.HistoryEntity
-import com.playhm.android.core.database.entity.WatchlistStockEntity
 import com.playhm.android.core.datastore.PlayHmPreferencesDataSource
 import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.AuthSessionState
@@ -22,7 +20,6 @@ import com.playhm.android.core.domain.repository.MineRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockFlashRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.Article
 import com.playhm.android.core.model.CoinRankEntry
@@ -33,20 +30,11 @@ import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
-import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockFlashPage
-import com.playhm.android.core.model.StockIntradaySeries
-import com.playhm.android.core.model.StockKlineSeries
-import com.playhm.android.core.model.StockMarketBoard
-import com.playhm.android.core.model.StockQuoteDetail
-import com.playhm.android.core.model.StockSearchCandidate
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.User
 import com.playhm.android.core.model.UserSettings
-import com.playhm.android.core.model.WatchlistStockItem
-import com.playhm.android.core.model.WatchlistStockPage
 import com.playhm.android.core.network.client.StockFlashNetworkDataSource
-import com.playhm.android.core.network.client.StockMarketNetworkDataSource
 import com.playhm.android.core.network.client.WanHttpClient
 import com.playhm.android.core.network.dto.CoinPageDto
 import com.playhm.android.core.network.dto.CoinRankPageDto
@@ -469,190 +457,3 @@ class DefaultStockFlashRepository @Inject constructor(
         )
     }
 }
-
-@Singleton
-class DefaultStockMarketRepository @Inject constructor(
-    private val dataSource: StockMarketNetworkDataSource,
-    private val watchlistStockDao: WatchlistStockDao,
-    private val clock: Clock,
-) : StockMarketRepository {
-
-    override val watchlistSymbols: Flow<Set<String>> =
-        watchlistStockDao.observeWatchlistSymbols()
-            .map { list -> LinkedHashSet(list) }
-            .distinctUntilChanged()
-
-    override val watchlistCount: Flow<Int> =
-        watchlistStockDao.observeCount()
-            .distinctUntilChanged()
-
-    override fun observeIsInWatchlist(symbol: String): Flow<Boolean> =
-        watchlistStockDao.observeIsInWatchlist(normalizeSymbolKey(symbol))
-            .distinctUntilChanged()
-
-    override suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>> =
-        runWanCatching {
-            dataSource.searchStocks(keyword)
-        }
-
-    override suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>> =
-        runWanCatching {
-            dataSource.fetchBatchQuotes(symbols)
-        }
-
-    override suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail> =
-        runWanCatching {
-            dataSource.fetchStockQuote(symbol)
-        }
-
-    override suspend fun getIntradaySeries(symbol: String, days: Int): AppResult<StockIntradaySeries> =
-        runWanCatching {
-            dataSource.fetchIntradaySeries(symbol, days)
-        }
-
-    override suspend fun getKlineSeries(
-        symbol: String,
-        period: StockChartPeriod,
-        count: Int,
-    ): AppResult<StockKlineSeries> = runWanCatching {
-        dataSource.fetchKlineSeries(symbol, period, count)
-    }
-
-    override suspend fun getWatchlistPage(
-        page: Int,
-        pageSize: Int,
-        refreshLiveQuotes: Boolean,
-    ): AppResult<WatchlistStockPage> = runWanCatching {
-        val safePage = page.coerceAtLeast(1)
-        val safeSize = pageSize.coerceIn(1, 100)
-        val offset = (safePage - 1) * safeSize
-        val totalCount = watchlistStockDao.getCount()
-        val entities = watchlistStockDao.getWatchlistPage(limit = safeSize, offset = offset)
-        if (entities.isEmpty()) {
-            return@runWanCatching WatchlistStockPage(
-                items = emptyList(),
-                page = safePage,
-                pageSize = safeSize,
-                totalCount = totalCount,
-                hasMore = false,
-            )
-        }
-
-        val liveQuotesMap = if (refreshLiveQuotes) {
-            runCatching {
-                dataSource.fetchBatchQuotes(entities.map { it.symbol })
-                    .associateBy { it.symbol.lowercase(java.util.Locale.ROOT) }
-            }.getOrDefault(emptyMap())
-        } else {
-            emptyMap()
-        }
-
-        val enriched = entities.map { entity ->
-            val base = entity.asExternalModel()
-            val live = liveQuotesMap[entity.symbol.lowercase(java.util.Locale.ROOT)]
-            if (live != null) {
-                watchlistStockDao.updateQuoteSnapshot(
-                    symbol = entity.symbol,
-                    name = live.name,
-                    board = live.board.name,
-                    price = live.price,
-                    change = live.change,
-                    changePercent = live.changePercent,
-                )
-                base.copy(
-                    name = live.name.ifBlank { base.name },
-                    board = live.board,
-                    price = live.price,
-                    change = live.change,
-                    changePercent = live.changePercent,
-                )
-            } else {
-                base
-            }
-        }
-
-        WatchlistStockPage(
-            items = enriched,
-            page = safePage,
-            pageSize = safeSize,
-            totalCount = totalCount,
-            hasMore = offset + enriched.size < totalCount,
-        )
-    }
-
-    override suspend fun addToWatchlist(
-        symbol: String,
-        code: String,
-        name: String,
-        board: StockMarketBoard,
-        price: Double?,
-        change: Double?,
-        changePercent: Double?,
-    ) {
-        val normSymbol = normalizeSymbolKey(symbol)
-        if (normSymbol.isBlank()) return
-        val cleanCode = code.trim().ifBlank { normSymbol.drop(2) }
-        val existing = watchlistStockDao.getBySymbol(normSymbol)
-        watchlistStockDao.upsert(
-            WatchlistStockEntity(
-                symbol = normSymbol,
-                code = cleanCode,
-                name = name.trim().ifBlank { existing?.name ?: cleanCode },
-                board = board.name,
-                lastPrice = price ?: existing?.lastPrice,
-                lastChange = change ?: existing?.lastChange,
-                lastChangePercent = changePercent ?: existing?.lastChangePercent,
-                addedAt = nextMonotonicTimestamp(),
-            ),
-        )
-    }
-
-    override suspend fun removeFromWatchlist(symbol: String) {
-        val normSymbol = normalizeSymbolKey(symbol)
-        if (normSymbol.isBlank()) return
-        watchlistStockDao.deleteBySymbol(normSymbol)
-    }
-
-    override suspend fun toggleWatchlist(
-        symbol: String,
-        code: String,
-        name: String,
-        board: StockMarketBoard,
-        price: Double?,
-        change: Double?,
-        changePercent: Double?,
-    ): Boolean {
-        val normSymbol = normalizeSymbolKey(symbol)
-        if (normSymbol.isBlank()) return false
-        return if (watchlistStockDao.isInWatchlist(normSymbol)) {
-            watchlistStockDao.deleteBySymbol(normSymbol)
-            false
-        } else {
-            addToWatchlist(
-                symbol = normSymbol,
-                code = code,
-                name = name,
-                board = board,
-                price = price,
-                change = change,
-                changePercent = changePercent,
-            )
-            true
-        }
-    }
-
-    @Volatile
-    private var lastAssignedTimestamp: Long = 0L
-
-    @Synchronized
-    private fun nextMonotonicTimestamp(): Long {
-        val now = clock.nowMillis()
-        val assigned = if (now <= lastAssignedTimestamp) lastAssignedTimestamp + 1L else now
-        lastAssignedTimestamp = assigned
-        return assigned
-    }
-
-    private fun normalizeSymbolKey(raw: String): String =
-        raw.trim().lowercase(java.util.Locale.ROOT)
-}
-

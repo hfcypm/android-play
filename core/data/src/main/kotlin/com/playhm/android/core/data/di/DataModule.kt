@@ -10,7 +10,6 @@ import com.playhm.android.core.data.repository.DefaultOfficialRepository
 import com.playhm.android.core.data.repository.DefaultProjectRepository
 import com.playhm.android.core.data.repository.DefaultSettingsRepository
 import com.playhm.android.core.data.repository.DefaultStockFlashRepository
-import com.playhm.android.core.data.repository.DefaultStockMarketRepository
 import com.playhm.android.core.data.repository.DefaultSystemRepository
 import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.HistoryRepository
@@ -22,7 +21,6 @@ import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockFlashRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.domain.repository.SystemRepository
 import dagger.Binds
 import dagger.Module
@@ -74,11 +72,6 @@ abstract class DataModule {
     @Singleton
     abstract fun bindStockFlashRepository(impl: DefaultStockFlashRepository): StockFlashRepository
 
-    @Binds
-    @Singleton
-    abstract fun bindStockMarketRepository(impl: DefaultStockMarketRepository): StockMarketRepository
-
-    // 「A股行情」模块（沪深京 / 板块 / 个股详情），与上面的 lab 内简易行情是两套独立实现
     @Binds
     @Singleton
     abstract fun bindMarketRepository(impl: DefaultMarketRepository): MarketRepository

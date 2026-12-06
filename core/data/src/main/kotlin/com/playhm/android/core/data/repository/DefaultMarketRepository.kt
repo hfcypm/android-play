@@ -3,12 +3,15 @@ package com.playhm.android.core.data.repository
 import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.common.result.runWanCatching
+import com.playhm.android.core.common.clock.Clock
 import com.playhm.android.core.common.result.map
 import com.playhm.android.core.data.cache.PublicCacheCoordinator
 import com.playhm.android.core.data.market.MarketCapability
 import com.playhm.android.core.data.market.MarketSourceRouter
 import com.playhm.android.core.data.market.source.EastMoneySource
 import com.playhm.android.core.data.market.source.TencentSource
+import com.playhm.android.core.database.dao.WatchlistStockDao
+import com.playhm.android.core.database.entity.WatchlistStockEntity
 import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.model.market.Adjust
 import com.playhm.android.core.model.market.BillboardEntry
@@ -34,8 +37,18 @@ import com.playhm.android.core.model.market.SectorKind
 import com.playhm.android.core.model.market.SectorRow
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TradingCalendar
+import com.playhm.android.core.model.StockMarketBoard
+import com.playhm.android.core.model.StockQuoteDetail
+import com.playhm.android.core.model.StockSearchCandidate
+import com.playhm.android.core.model.WatchlistStockItem
+import com.playhm.android.core.model.WatchlistStockPage
+import com.playhm.android.core.network.client.StockMarketNetworkDataSource
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
@@ -62,6 +75,11 @@ class DefaultMarketRepository @Inject constructor(
     private val tencent: TencentSource,
     private val router: MarketSourceRouter,
     private val cache: PublicCacheCoordinator,
+    /** 自选股本地库（Room）。 */
+    private val watchlistStockDao: WatchlistStockDao,
+    /** 搜索 + 批量快照（腾讯 smartbox / 东财 searchapi，独立于行情双源路由）。 */
+    private val searchSource: StockMarketNetworkDataSource,
+    private val clock: Clock,
 ) : MarketRepository {
 
     // ── 列表 ──────────────────────────────────────────────────────────────────
@@ -428,6 +446,168 @@ class DefaultMarketRepository @Inject constructor(
         code.startsWith("8") || code.startsWith("92") || code.startsWith("4") -> 30
         else -> 10
     }
+
+
+    // ── 搜索 ──────────────────────────────────────────────────────────────────
+
+    override suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>> =
+        runWanCatching { searchSource.searchStocks(keyword) }
+
+    override suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>> =
+        runWanCatching { searchSource.fetchBatchQuotes(symbols) }
+
+    // ── 自选股（本地 Room）────────────────────────────────────────────────────
+    //
+    // 移植自 main 的 `DefaultStockMarketRepository`，逻辑未改：符号统一小写归一化，
+    // 新增的票置顶（`addedAt` 单调递增，避免同一毫秒内两次收藏顺序错乱）。
+
+    override val watchlistSymbols: Flow<Set<String>> =
+        watchlistStockDao.observeWatchlistSymbols()
+            .map { list -> LinkedHashSet(list) }
+            .distinctUntilChanged()
+
+    override val watchlistCount: Flow<Int> =
+        watchlistStockDao.observeCount().distinctUntilChanged()
+
+    override fun observeIsInWatchlist(symbol: String): Flow<Boolean> =
+        watchlistStockDao.observeIsInWatchlist(normalizeSymbolKey(symbol)).distinctUntilChanged()
+
+    override suspend fun getWatchlistPage(
+        page: Int,
+        pageSize: Int,
+        refreshLiveQuotes: Boolean,
+    ): AppResult<WatchlistStockPage> = runWanCatching {
+        val safePage = page.coerceAtLeast(1)
+        val safeSize = pageSize.coerceIn(1, 100)
+        val offset = (safePage - 1) * safeSize
+        val totalCount = watchlistStockDao.getCount()
+        val entities = watchlistStockDao.getWatchlistPage(limit = safeSize, offset = offset)
+        if (entities.isEmpty()) {
+            return@runWanCatching WatchlistStockPage(
+                items = emptyList(),
+                page = safePage,
+                pageSize = safeSize,
+                totalCount = totalCount,
+                hasMore = false,
+            )
+        }
+
+        val liveQuotesMap = if (refreshLiveQuotes) {
+            runCatching {
+                searchSource.fetchBatchQuotes(entities.map { it.symbol })
+                    .associateBy { it.symbol.lowercase(Locale.ROOT) }
+            }.getOrDefault(emptyMap())
+        } else {
+            emptyMap()
+        }
+
+        val enriched = entities.map { entity ->
+            val base = entity.asExternalModel()
+            val live = liveQuotesMap[entity.symbol.lowercase(Locale.ROOT)]
+            if (live != null) {
+                watchlistStockDao.updateQuoteSnapshot(
+                    symbol = entity.symbol,
+                    name = live.name,
+                    board = live.board.name,
+                    price = live.price,
+                    change = live.change,
+                    changePercent = live.changePercent,
+                )
+                base.copy(
+                    name = live.name.ifBlank { base.name },
+                    board = live.board,
+                    price = live.price,
+                    change = live.change,
+                    changePercent = live.changePercent,
+                )
+            } else {
+                base
+            }
+        }
+
+        WatchlistStockPage(
+            items = enriched,
+            page = safePage,
+            pageSize = safeSize,
+            totalCount = totalCount,
+            hasMore = offset + enriched.size < totalCount,
+        )
+    }
+
+    override suspend fun addToWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard,
+        price: Double?,
+        change: Double?,
+        changePercent: Double?,
+    ) {
+        val normSymbol = normalizeSymbolKey(symbol)
+        if (normSymbol.isBlank()) return
+        val cleanCode = code.trim().ifBlank { normSymbol.drop(2) }
+        val existing = watchlistStockDao.getBySymbol(normSymbol)
+        watchlistStockDao.upsert(
+            WatchlistStockEntity(
+                symbol = normSymbol,
+                code = cleanCode,
+                name = name.trim().ifBlank { existing?.name ?: cleanCode },
+                board = board.name,
+                lastPrice = price ?: existing?.lastPrice,
+                lastChange = change ?: existing?.lastChange,
+                lastChangePercent = changePercent ?: existing?.lastChangePercent,
+                addedAt = nextMonotonicTimestamp(),
+            ),
+        )
+    }
+
+    override suspend fun removeFromWatchlist(symbol: String) {
+        val normSymbol = normalizeSymbolKey(symbol)
+        if (normSymbol.isBlank()) return
+        watchlistStockDao.deleteBySymbol(normSymbol)
+    }
+
+    override suspend fun toggleWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard,
+        price: Double?,
+        change: Double?,
+        changePercent: Double?,
+    ): Boolean {
+        val normSymbol = normalizeSymbolKey(symbol)
+        if (normSymbol.isBlank()) return false
+        return if (watchlistStockDao.isInWatchlist(normSymbol)) {
+            watchlistStockDao.deleteBySymbol(normSymbol)
+            false
+        } else {
+            addToWatchlist(
+                symbol = normSymbol,
+                code = code,
+                name = name,
+                board = board,
+                price = price,
+                change = change,
+                changePercent = changePercent,
+            )
+            true
+        }
+    }
+
+    @Volatile
+    private var lastAssignedTimestamp: Long = 0L
+
+    /** 保证连续两次收藏在同一毫秒内也有严格递增的 `addedAt`，避免排序抖动。 */
+    @Synchronized
+    private fun nextMonotonicTimestamp(): Long {
+        val now = clock.nowMillis()
+        val assigned = if (now <= lastAssignedTimestamp) lastAssignedTimestamp + 1L else now
+        lastAssignedTimestamp = assigned
+        return assigned
+    }
+
+    private fun normalizeSymbolKey(raw: String): String = raw.trim().lowercase(Locale.ROOT)
 
     companion object {
         const val LIST_TTL_MS = 10_000L

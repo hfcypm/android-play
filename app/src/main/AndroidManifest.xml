@@ -49,6 +49,17 @@
             android:theme="@style/Theme.PlayHM" />
 
         <activity
+            android:name="com.playhm.android.feature.market.watchlist.MarketWatchlistActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <activity
+            android:name="com.playhm.android.feature.market.search.MarketSearchActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name="com.playhm.android.feature.auth.AuthActivity"
             android:exported="false"
             android:theme="@style/Theme.PlayHM"
@@ -74,17 +85,6 @@
 
         <activity
             android:name="com.playhm.android.feature.lab.StockFlashDetailActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PlayHM" />
-
-        <activity
-            android:name="com.playhm.android.feature.lab.StockSearchActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PlayHM"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name="com.playhm.android.feature.lab.StockDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.PlayHM" />
 

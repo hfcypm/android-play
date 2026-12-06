@@ -497,4 +497,11 @@
     <string name="market_row_amplitude">Amp %1$s</string>
     <string name="market_chart_mode_minute_5d">5D</string>
     <string name="market_sector_constituents">Constituents</string>
+    <string name="market_watchlist_title">Watchlist</string>
+    <string name="market_watchlist_back">Back</string>
+    <string name="market_watchlist_refresh">Refresh</string>
+    <string name="market_watchlist_empty_title">No stocks yet</string>
+    <string name="market_watchlist_empty_desc">Tap “+” in search results or a stock detail page to add one</string>
+    <string name="market_watchlist_empty_cta">Search</string>
+    <string name="market_search_entry">Search</string>
 </resources>

@@ -38,6 +38,7 @@ import com.playhm.android.feature.market.MarketExtras
 import com.playhm.android.feature.market.MarketStrings
 import com.playhm.android.feature.market.board.MarketBoardActivity
 import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
+import com.playhm.android.feature.market.watchlist.MarketWatchlistActivity
 import com.playhm.android.feature.market.databinding.ActivityMarketHubBinding
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -87,6 +88,9 @@ class MarketHubActivity : AppCompatActivity() {
         binding.btnMarketHubBack.setOnClickListener { finish() }
         binding.btnMarketHubRefresh.setOnClickListener { viewModel.refresh() }
         binding.btnMarketHubColorScheme.setOnClickListener { toggleColorScheme() }
+        binding.btnMarketHubWatchlist.setOnClickListener {
+            startActivity(MarketWatchlistActivity.createIntent(this))
+        }
         binding.swipeMarketHub.setColorSchemeColors(
             PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palAccent),
         )

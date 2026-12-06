@@ -33,10 +33,7 @@ import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
 import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
-import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockFlashPage
-import com.playhm.android.core.model.StockIntradaySeries
-import com.playhm.android.core.model.StockKlineSeries
 import com.playhm.android.core.model.StockMarketBoard
 import com.playhm.android.core.model.StockQuoteDetail
 import com.playhm.android.core.model.StockSearchCandidate
@@ -166,99 +163,6 @@ interface StockFlashRepository {
     ): AppResult<StockFlashPage>
 }
 
-interface StockMarketRepository {
-    /**
-     * Searches A-Share equities, indices, and ETFs by 6-digit code, Chinese name, or pinyin initials,
-     * enriched with live price and change percentage.
-     */
-    suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>>
-
-    /**
-     * Fetches batch live quote snapshots for symbols (e.g. `sh000001`, `sz399001`, `sz399006`).
-     */
-    suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>>
-
-    /**
-     * Fetches full real-time quote + 5-level bid/ask order book for a single stock/index.
-     */
-    suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail>
-
-    /**
-     * Fetches 1-day (`days = 1`) or 5-day (`days = 5`) intraday minute series with VWAP average price.
-     */
-    suspend fun getIntradaySeries(symbol: String, days: Int = 1): AppResult<StockIntradaySeries>
-
-    /**
-     * Fetches forward-adjusted (`qfq`) K-line candle bars (`day`, `week`, or `month`) with MA5/10/20.
-     */
-    suspend fun getKlineSeries(
-        symbol: String,
-        period: StockChartPeriod = StockChartPeriod.KLINE_DAY,
-        count: Int = 120,
-    ): AppResult<StockKlineSeries>
-
-    // --- Local Database Watchlist (`自选股`) ---
-
-    /**
-     * Reactive set of normalized stock symbols (`sh600519`, `sz300750`, ...) currently in the
-     * local watchlist database, ordered by `added_at DESC` (newly added first).
-     */
-    val watchlistSymbols: Flow<Set<String>>
-
-    /**
-     * Reactive total count of saved watchlist stocks.
-     */
-    val watchlistCount: Flow<Int>
-
-    /**
-     * Reactive membership flag for a single [symbol].
-     */
-    fun observeIsInWatchlist(symbol: String): Flow<Boolean>
-
-    /**
-     * Loads a 1-based [page] of [pageSize] (`30` by default) watchlist stocks from local Room DB
-     * ordered by `added_at DESC` (newest added at index 0), optionally enriched with real-time
-     * batch quotes when [refreshLiveQuotes] is `true`.
-     */
-    suspend fun getWatchlistPage(
-        page: Int = 1,
-        pageSize: Int = WatchlistStockItem.PAGE_SIZE,
-        refreshLiveQuotes: Boolean = true,
-    ): AppResult<WatchlistStockPage>
-
-    /**
-     * Inserts or bumps a stock to the #1 position (`added_at = now`) in local watchlist DB.
-     */
-    suspend fun addToWatchlist(
-        symbol: String,
-        code: String,
-        name: String,
-        board: StockMarketBoard = StockMarketBoard.SH_MAIN,
-        price: Double? = null,
-        change: Double? = null,
-        changePercent: Double? = null,
-    )
-
-    /**
-     * Removes [symbol] from local watchlist DB.
-     */
-    suspend fun removeFromWatchlist(symbol: String)
-
-    /**
-     * Toggles watchlist membership for [symbol]. Returns `true` if the stock is now in the
-     * watchlist (added at first position), or `false` if it was removed.
-     */
-    suspend fun toggleWatchlist(
-        symbol: String,
-        code: String,
-        name: String,
-        board: StockMarketBoard = StockMarketBoard.SH_MAIN,
-        price: Double? = null,
-        change: Double? = null,
-        changePercent: Double? = null,
-    ): Boolean
-}
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 行情（A 股，见 docs/07-ashare-market-design.md）
@@ -343,4 +247,60 @@ interface MarketRepository {
 
     /** 个股所属板块（行业/概念/地域 chips）。 */
     suspend fun getStockSectors(secId: String, forceRefresh: Boolean = false): AppResult<List<SectorRow>>
+
+    // ── 搜索 ────────────────────────────────────────────────────────────────
+
+    /**
+     * 按 6 位代码 / 中文名 / 拼音首字母搜索 A 股、指数与 ETF。
+     *
+     * 上游：腾讯 `smartbox.gtimg.cn/s3/`（主）→ 东财 `searchapi.eastmoney.com`（备）。
+     * 结果已带实时价格与涨跌幅，可直接渲染。
+     */
+    suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>>
+
+    /** 批量快照（自选股列表用；一次请求最多 60 个 symbol）。 */
+    suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>>
+
+    // ── 自选股（本地 Room，符号形如 `sh600519`）────────────────────────────
+
+    /** 反应式自选股符号集合（按加入时间倒序）。 */
+    val watchlistSymbols: Flow<Set<String>>
+
+    /** 反应式自选股数量。 */
+    val watchlistCount: Flow<Int>
+
+    /** 某只票是否已收藏。 */
+    fun observeIsInWatchlist(symbol: String): Flow<Boolean>
+
+    /** 分页读自选股；[refreshLiveQuotes] 为真时用批量快照回填并刷新本地缓存。 */
+    suspend fun getWatchlistPage(
+        page: Int = 1,
+        pageSize: Int = WatchlistStockItem.PAGE_SIZE,
+        refreshLiveQuotes: Boolean = true,
+    ): AppResult<WatchlistStockPage>
+
+    /** 收藏（已存在则置顶）。 */
+    suspend fun addToWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard = StockMarketBoard.SH_MAIN,
+        price: Double? = null,
+        change: Double? = null,
+        changePercent: Double? = null,
+    )
+
+    /** 取消收藏。 */
+    suspend fun removeFromWatchlist(symbol: String)
+
+    /** 切换收藏；返回 `true` 表示现在已收藏。 */
+    suspend fun toggleWatchlist(
+        symbol: String,
+        code: String,
+        name: String,
+        board: StockMarketBoard = StockMarketBoard.SH_MAIN,
+        price: Double? = null,
+        change: Double? = null,
+        changePercent: Double? = null,
+    ): Boolean
 }

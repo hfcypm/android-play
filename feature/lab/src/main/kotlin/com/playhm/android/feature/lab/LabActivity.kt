@@ -422,7 +422,18 @@ class LabActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    startActivity(StockSearchActivity.createIntent(this@LabActivity))
+                    // 搜索页已迁到 :feature:market；lab 不直接依赖它，走 :app 注入的 hook。
+                    // 与快讯页顶栏的搜索按钮共用同一个 opener。
+                    val opener = StockFlashListActivity.stockSearchOpener
+                    if (opener != null) {
+                        opener(this@LabActivity)
+                    } else {
+                        Toast.makeText(
+                            this@LabActivity,
+                            DesignR.string.market_entry_unavailable,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
                 addView(
                     TextView(this@LabActivity).apply {

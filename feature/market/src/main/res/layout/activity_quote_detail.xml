@@ -44,6 +44,18 @@
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
+            <!-- 自选股开关：板块（90.BKxxxx）时隐藏，只有个股能收藏 -->
+            <ImageButton
+                android:id="@+id/btnQuoteDetailWatchlist"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_circle_glass_button"
+                android:contentDescription="@string/stock_watchlist_add"
+                android:padding="9dp"
+                android:src="@drawable/ic_star"
+                app:tint="?attr/palTextPrimary" />
+
             <TextView
                 android:id="@+id/btnQuoteDetailConstituents"
                 android:layout_width="wrap_content"

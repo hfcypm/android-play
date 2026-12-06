@@ -27,16 +27,13 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager2.widget.ViewPager2
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockFlashRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.model.StockFlashItem
 import com.playhm.android.core.model.StockFlashPage
-import com.playhm.android.core.model.WatchlistStockItem
 import com.playhm.android.core.ui.adapter.ListFooterAdapter
 import com.playhm.android.core.ui.adapter.ListFooterState
 import com.playhm.android.core.ui.ext.attachInfiniteScrollListener
@@ -48,9 +45,7 @@ import com.playhm.android.core.ui.view.PageStateController
 import com.playhm.android.feature.lab.databinding.ActivityStockFlashDetailBinding
 import com.playhm.android.feature.lab.databinding.ActivityStockFlashListBinding
 import com.playhm.android.feature.lab.databinding.ItemStockFlashCardBinding
-import com.playhm.android.feature.lab.databinding.ItemWatchlistStockBinding
 import com.playhm.android.feature.lab.databinding.PageStockFlashFeedBinding
-import com.playhm.android.feature.lab.databinding.PageStockWatchlistBinding
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
@@ -60,7 +55,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -264,226 +258,13 @@ class StockFlashAdapter(
     }
 }
 
-// =============================================================================
-// 2. Local Database Watchlist ViewModel & Adapter (30 items/page, Newest First)
-// =============================================================================
-
-data class StockWatchlistUiState(
-    val items: List<WatchlistStockItem> = emptyList(),
-    val totalCount: Int = 0,
-    val isInitialLoading: Boolean = true,
-    val isRefreshing: Boolean = false,
-    val isLoadingMore: Boolean = false,
-    val hasMore: Boolean = false,
-    val scrollToTopSignal: Long = 0L,
-)
-
-@HiltViewModel
-class StockWatchlistViewModel @Inject constructor(
-    private val stockMarketRepository: StockMarketRepository,
-) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(StockWatchlistUiState())
-    val uiState: StateFlow<StockWatchlistUiState> = _uiState.asStateFlow()
-
-    private var currentPage: Int = 1
-    private var activeLoadJob: Job? = null
-    private var lastKnownTopSymbol: String? = null
-
-    init {
-        loadFirstPage(isPullRefresh = false)
-        // Automatically reload page 1 whenever local DB watchlist changes (e.g. added/removed in Search or Detail)
-        viewModelScope.launch {
-            stockMarketRepository.watchlistSymbols
-                .drop(1)
-                .collect { symbols ->
-                    val newTop = symbols.firstOrNull()
-                    val bumpedTop = newTop != null && newTop != lastKnownTopSymbol
-                    lastKnownTopSymbol = newTop
-                    loadFirstPage(isPullRefresh = false, requestScrollTop = bumpedTop)
-                }
-        }
-    }
-
-    fun refresh() {
-        loadFirstPage(isPullRefresh = true)
-    }
-
-    fun loadFirstPage(isPullRefresh: Boolean = false, requestScrollTop: Boolean = false) {
-        activeLoadJob?.cancel()
-        activeLoadJob = viewModelScope.launch {
-            _uiState.update { state ->
-                state.copy(
-                    isInitialLoading = !isPullRefresh && state.items.isEmpty(),
-                    isRefreshing = isPullRefresh,
-                    isLoadingMore = false,
-                )
-            }
-            when (
-                val res = stockMarketRepository.getWatchlistPage(
-                    page = 1,
-                    pageSize = WatchlistStockItem.PAGE_SIZE,
-                    refreshLiveQuotes = true,
-                )
-            ) {
-                is AppResult.Success -> {
-                    val pageData = res.data
-                    currentPage = 1
-                    lastKnownTopSymbol = pageData.items.firstOrNull()?.symbol
-                    _uiState.update { prev ->
-                        prev.copy(
-                            items = pageData.items,
-                            totalCount = pageData.totalCount,
-                            isInitialLoading = false,
-                            isRefreshing = false,
-                            isLoadingMore = false,
-                            hasMore = pageData.hasMore,
-                            scrollToTopSignal = if (requestScrollTop) prev.scrollToTopSignal + 1L else prev.scrollToTopSignal,
-                        )
-                    }
-                }
-                is AppResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isInitialLoading = false,
-                            isRefreshing = false,
-                            isLoadingMore = false,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    fun loadMore() {
-        val state = _uiState.value
-        if (state.isInitialLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) {
-            return
-        }
-        val nextPage = currentPage + 1
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            when (
-                val res = stockMarketRepository.getWatchlistPage(
-                    page = nextPage,
-                    pageSize = WatchlistStockItem.PAGE_SIZE,
-                    refreshLiveQuotes = true,
-                )
-            ) {
-                is AppResult.Success -> {
-                    val pageData = res.data
-                    currentPage = nextPage
-                    val merged = (state.items + pageData.items).distinctBy { it.symbol }
-                    _uiState.update {
-                        it.copy(
-                            items = merged,
-                            totalCount = pageData.totalCount,
-                            isLoadingMore = false,
-                            hasMore = pageData.hasMore && merged.size < pageData.totalCount,
-                        )
-                    }
-                }
-                is AppResult.Error -> {
-                    _uiState.update { it.copy(isLoadingMore = false) }
-                }
-            }
-        }
-    }
-
-    fun removeWatchlistItem(item: WatchlistStockItem) {
-        viewModelScope.launch {
-            stockMarketRepository.removeFromWatchlist(item.symbol)
-        }
-    }
-}
-
-class WatchlistStockAdapter(
-    private val onItemClick: (WatchlistStockItem) -> Unit,
-    private val onRemoveClick: (WatchlistStockItem) -> Unit,
-) : ListAdapter<WatchlistStockItem, WatchlistStockAdapter.Holder>(DIFF) {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val binding = ItemWatchlistStockBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false,
-        )
-        return Holder(binding)
-    }
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.bind(getItem(position), position == 0)
-    }
-
-    inner class Holder(
-        private val binding: ItemWatchlistStockBinding,
-    ) : RecyclerView.ViewHolder(binding.root) {
-
-        fun bind(item: WatchlistStockItem, isFirstItem: Boolean) {
-            val ctx = binding.root.context
-            val palette = StockColorPalette.from(ctx)
-            val isEn = ctx.resources.configuration.locales.get(0)?.language == "en"
-
-            binding.tvWatchlistRankBadge.isVisible = isFirstItem
-            binding.tvWatchlistRankBadge.text = if (isEn) "TOP 1" else "置顶"
-            binding.tvWatchlistStockName.text = item.name.ifBlank { item.displayCode }
-            binding.tvWatchlistStockBoard.text = if (isEn) item.board.labelEn else item.board.labelZh
-            binding.tvWatchlistStockCode.text = item.displayCode
-
-            val price = item.price
-            val change = item.change
-            val pct = item.changePercent
-            val deltaColor = palette.colorForDelta(pct ?: change ?: 0.0)
-
-            binding.tvWatchlistStockPrice.text = price?.let { String.format(Locale.US, "%.2f", it) } ?: "--"
-            binding.tvWatchlistStockPrice.setTextColor(
-                if (price != null) deltaColor else palette.neutralText,
-            )
-
-            binding.tvWatchlistStockChange.text = change?.let {
-                val sign = if (it > 0.0) "+" else ""
-                "$sign${String.format(Locale.US, "%.2f", it)}"
-            } ?: "--"
-            binding.tvWatchlistStockChange.setTextColor(
-                if (change != null) deltaColor else palette.tertiaryText,
-            )
-
-            binding.tvWatchlistStockPct.text = pct?.let {
-                val sign = if (it > 0.0) "+" else ""
-                "$sign${String.format(Locale.US, "%.2f%%", it)}"
-            } ?: "--"
-            binding.tvWatchlistStockPct.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = ctx.dp(8).toFloat()
-                setColor(if (pct != null) palette.pillColorForDelta(pct) else palette.flatBadgeBg)
-            }
-
-            binding.cardWatchlistStockItem.setOnClickListener { onItemClick(item) }
-            binding.btnWatchlistRemove.setOnClickListener { onRemoveClick(item) }
-        }
-    }
-
-    companion object {
-        private val DIFF = object : DiffUtil.ItemCallback<WatchlistStockItem>() {
-            override fun areItemsTheSame(oldItem: WatchlistStockItem, newItem: WatchlistStockItem): Boolean =
-                oldItem.symbol == newItem.symbol
-
-            override fun areContentsTheSame(oldItem: WatchlistStockItem, newItem: WatchlistStockItem): Boolean =
-                oldItem == newItem
-        }
-    }
-}
-
-// =============================================================================
-// 3. Unified A-Share Hub Activity: [Tab 0: 自选股 | Tab 1: A股24小时快讯]
-// =============================================================================
-
 /**
- * Unified A-Share Watchlist & 7×24 Live Flash Hub (`StockFlashListActivity`):
- * - Dual-tab segmented bar (`自选股` & `A股24小时快讯`) paired with horizontal swipeable `ViewPager2`
- * - Watchlist tab: Room DB backed, 30 items per page, pull-to-refresh + upward infinite scroll,
- *   newly added watchlist stocks automatically placed at index 0 (first position)
- * - 24h Flash tab: 30 dispatches per page, pull-to-refresh + upward infinite scroll, opens [StockFlashDetailActivity]
+ * 7×24 A 股快讯列表页。
+ *
+ * 原本是「自选股 + 快讯」双页签 Hub；自选股已迁移到 `:feature:market`
+ * （`MarketWatchlistActivity`），本页因此只负责快讯单一职责。
+ *
+ * 快讯入口仍从 Lab 索引页的「24H」卡片进入；自选股入口在行情 Hub 顶栏。
  */
 @AndroidEntryPoint
 class StockFlashListActivity : AppCompatActivity() {
@@ -492,13 +273,9 @@ class StockFlashListActivity : AppCompatActivity() {
     lateinit var settingsRepository: SettingsRepository
 
     private lateinit var binding: ActivityStockFlashListBinding
-    private lateinit var watchlistPageBinding: PageStockWatchlistBinding
     private lateinit var flashPageBinding: PageStockFlashFeedBinding
 
     private val flashViewModel: StockFlashViewModel by viewModels()
-    private val watchlistViewModel: StockWatchlistViewModel by viewModels()
-
-    private var lastHandledScrollTopSignal: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -517,178 +294,54 @@ class StockFlashListActivity : AppCompatActivity() {
             insets
         }
 
-        // Eagerly inflate both tab pages so both RecyclerViews are always attached to ViewPager2
-        watchlistPageBinding = PageStockWatchlistBinding.inflate(layoutInflater)
         flashPageBinding = PageStockFlashFeedBinding.inflate(layoutInflater)
 
         binding.btnFlashBack.setOnClickListener { finish() }
+        // 搜索按钮打开行情模块的搜索页：lab 不依赖 market，
+        // 因此走 :app 注入的静态 hook（与行情入口卡片同一套模式）。
         binding.btnFlashStockSearch.setOnClickListener {
-            startActivity(StockSearchActivity.createIntent(this))
-        }
-        binding.btnFlashRefresh.setOnClickListener {
-            if (binding.vpStockHub.currentItem == TAB_WATCHLIST) {
-                watchlistViewModel.refresh()
+            val opener = stockSearchOpener
+            if (opener != null) {
+                opener(this)
             } else {
-                flashViewModel.refresh()
+                Toast.makeText(this, DesignR.string.market_entry_unavailable, Toast.LENGTH_SHORT).show()
             }
         }
+        binding.btnFlashRefresh.setOnClickListener { flashViewModel.refresh() }
 
-        setupDualTabViewPager(savedInstanceState)
-        setupWatchlistPage()
+        inflateFlashPageIntoContentArea()
+
+        launchOnStarted {
+            flashViewModel.errors.collect { err ->
+                Toast.makeText(
+                    this@StockFlashListActivity,
+                    err.toFriendlyMessage(this@StockFlashListActivity),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    /**
+     * 把快讯页直接铺到原 ViewPager2 的位置。
+     *
+     * 保留 `activity_stock_flash_list.xml` 不变（标题、返回、搜索、刷新都还在），
+     * 只把中间的 ViewPager2 换成单页内容——这样不用改动那个布局的其它部分。
+     */
+    private fun inflateFlashPageIntoContentArea() {
+        val container = binding.containerStockFlashContent
+        container.removeAllViews()
+        container.addView(
+            flashPageBinding.root,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
         setupFlashPage()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if (::binding.isInitialized) {
-            outState.putInt(KEY_CURRENT_TAB, binding.vpStockHub.currentItem)
-        }
-    }
-
-    private fun setupDualTabViewPager(savedInstanceState: Bundle?) {
-        val pages = listOf(watchlistPageBinding.root, flashPageBinding.root)
-        binding.vpStockHub.offscreenPageLimit = 1
-        binding.vpStockHub.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                val pageView = pages[viewType]
-                (pageView.parent as? ViewGroup)?.removeView(pageView)
-                pageView.layoutParams = RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                )
-                return object : RecyclerView.ViewHolder(pageView) {}
-            }
-
-            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
-
-            override fun getItemCount(): Int = pages.size
-
-            override fun getItemViewType(position: Int): Int = position
-        }
-
-        binding.tabStockHubWatchlist.setOnClickListener {
-            binding.vpStockHub.setCurrentItem(TAB_WATCHLIST, true)
-        }
-        binding.tabStockHubFlash.setOnClickListener {
-            binding.vpStockHub.setCurrentItem(TAB_FLASH, true)
-        }
-
-        binding.vpStockHub.registerOnPageChangeCallback(
-            object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    renderHubTabSelection(position, watchlistViewModel.uiState.value.totalCount)
-                }
-            },
-        )
-
-        val initialTab = savedInstanceState?.getInt(KEY_CURRENT_TAB, -1)?.takeIf { it in 0..1 }
-            ?: intent.getIntExtra(EXTRA_INITIAL_TAB, TAB_FLASH).coerceIn(TAB_WATCHLIST, TAB_FLASH)
-        binding.vpStockHub.setCurrentItem(initialTab, false)
-        renderHubTabSelection(initialTab, watchlistViewModel.uiState.value.totalCount)
-    }
-
-    private fun renderHubTabSelection(activeTab: Int, watchlistCount: Int) {
-        val secondaryText = PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palTextSecondary)
-        val baseWatchlistTitle = getString(DesignR.string.stock_hub_tab_watchlist)
-        binding.tabStockHubWatchlist.text = if (watchlistCount > 0) {
-            "$baseWatchlistTitle ($watchlistCount)"
-        } else {
-            baseWatchlistTitle
-        }
-
-        if (activeTab == TAB_WATCHLIST) {
-            binding.tabStockHubWatchlist.setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
-            binding.tabStockHubWatchlist.setTextColor(Color.WHITE)
-            binding.tabStockHubFlash.background = null
-            binding.tabStockHubFlash.setTextColor(secondaryText)
-        } else {
-            binding.tabStockHubFlash.setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
-            binding.tabStockHubFlash.setTextColor(Color.WHITE)
-            binding.tabStockHubWatchlist.background = null
-            binding.tabStockHubWatchlist.setTextColor(secondaryText)
-        }
-    }
-
-    private fun setupWatchlistPage() {
-        val accent = PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palAccent)
-        val watchlistAdapter = WatchlistStockAdapter(
-            onItemClick = { item ->
-                startActivity(StockDetailActivity.createIntent(this, symbol = item.symbol, initialName = item.name))
-            },
-            onRemoveClick = { item ->
-                watchlistViewModel.removeWatchlistItem(item)
-                Toast.makeText(
-                    this,
-                    getString(DesignR.string.stock_watchlist_toast_removed, item.name.ifBlank { item.code }),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            },
-        )
-        val watchlistFooter = ListFooterAdapter()
-
-        val isExpandedScreen = resources.configuration.screenWidthDp >= 840
-        watchlistPageBinding.rvWatchlistStocks.apply {
-            layoutManager = if (isExpandedScreen) {
-                GridLayoutManager(this@StockFlashListActivity, 2).apply {
-                    spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                        override fun getSpanSize(position: Int): Int =
-                            if (position >= watchlistAdapter.itemCount) 2 else 1
-                    }
-                }
-            } else {
-                LinearLayoutManager(this@StockFlashListActivity)
-            }
-            adapter = ConcatAdapter(watchlistAdapter, watchlistFooter)
-            attachInfiniteScrollListener(prefetchThreshold = 5) {
-                watchlistViewModel.loadMore()
-            }
-        }
-
-        watchlistPageBinding.swipeWatchlist.setColorSchemeColors(accent)
-        watchlistPageBinding.swipeWatchlist.setOnRefreshListener {
-            watchlistViewModel.refresh()
-        }
-        watchlistPageBinding.btnWatchlistEmptyAdd.setOnClickListener {
-            startActivity(StockSearchActivity.createIntent(this))
-        }
-
-        launchOnStarted {
-            watchlistViewModel.uiState.collect { state ->
-                watchlistPageBinding.swipeWatchlist.isRefreshing = state.isRefreshing
-                renderHubTabSelection(binding.vpStockHub.currentItem, state.totalCount)
-
-                watchlistPageBinding.tvWatchlistMetaStats.text = getString(
-                    DesignR.string.stock_watchlist_loaded_count,
-                    state.totalCount,
-                    state.items.size,
-                )
-
-                val shouldScrollTop = state.scrollToTopSignal > lastHandledScrollTopSignal
-                lastHandledScrollTopSignal = state.scrollToTopSignal
-                watchlistAdapter.submitList(state.items) {
-                    if (shouldScrollTop && state.items.isNotEmpty()) {
-                        watchlistPageBinding.rvWatchlistStocks.scrollToPosition(0)
-                    }
-                }
-
-                watchlistFooter.state = when {
-                    state.items.isEmpty() -> ListFooterState.HIDDEN
-                    state.isLoadingMore -> ListFooterState.LOADING
-                    !state.hasMore -> ListFooterState.NO_MORE
-                    else -> ListFooterState.HIDDEN
-                }
-
-                val showInitialSpinner = state.isInitialLoading && state.items.isEmpty()
-                val showEmptyCard = !state.isInitialLoading && state.items.isEmpty()
-                watchlistPageBinding.progressWatchlistInitial.isVisible = showInitialSpinner
-                watchlistPageBinding.layoutWatchlistEmpty.isVisible = showEmptyCard
-                watchlistPageBinding.rvWatchlistStocks.isVisible = !showInitialSpinner && !showEmptyCard
-            }
-        }
-    }
-
     private fun setupFlashPage() {
-        val stateController = PageStateController(flashPageBinding.stateStockFlash)
         val flashAdapter = StockFlashAdapter { item ->
             startActivity(StockFlashDetailActivity.createIntent(this, item))
         }
@@ -715,9 +368,7 @@ class StockFlashListActivity : AppCompatActivity() {
         flashPageBinding.swipeStockFlash.setColorSchemeColors(
             PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palAccent),
         )
-        flashPageBinding.swipeStockFlash.setOnRefreshListener {
-            flashViewModel.refresh()
-        }
+        flashPageBinding.swipeStockFlash.setOnRefreshListener { flashViewModel.refresh() }
 
         launchOnStarted {
             flashViewModel.uiState.collect { state ->
@@ -738,50 +389,26 @@ class StockFlashListActivity : AppCompatActivity() {
                     else -> ListFooterState.HIDDEN
                 }
 
-                when {
-                    state.isInitialLoading && state.items.isEmpty() -> {
-                        flashPageBinding.rvStockFlash.isVisible = false
-                        stateController.showLoading()
-                    }
-                    state.error != null && state.items.isEmpty() -> {
-                        flashPageBinding.rvStockFlash.isVisible = false
-                        stateController.showError(state.error) { flashViewModel.loadInitial(isPullRefresh = false) }
-                    }
-                    !state.isInitialLoading && state.items.isEmpty() -> {
-                        flashPageBinding.rvStockFlash.isVisible = false
-                        stateController.showEmpty()
-                    }
-                    else -> {
-                        flashPageBinding.rvStockFlash.isVisible = true
-                        stateController.hide()
-                    }
-                }
-            }
-        }
-
-        launchOnStarted {
-            flashViewModel.errors.collect { err ->
-                Toast.makeText(
-                    this@StockFlashListActivity,
-                    err.toFriendlyMessage(this@StockFlashListActivity),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                val showInitialSpinner = state.isInitialLoading && state.items.isEmpty()
+                val showEmptyCard = !state.isInitialLoading && state.items.isEmpty()
+                flashPageBinding.progressFlashInitial.isVisible = showInitialSpinner
+                flashPageBinding.layoutFlashEmpty.isVisible = showEmptyCard
+                flashPageBinding.rvStockFlash.isVisible = !showInitialSpinner && !showEmptyCard
             }
         }
     }
 
     companion object {
-        const val TAB_WATCHLIST: Int = 0
-        const val TAB_FLASH: Int = 1
-        const val EXTRA_INITIAL_TAB: String = "extra_stock_hub_initial_tab"
-        private const val KEY_CURRENT_TAB: String = "key_stock_hub_current_tab"
+        /**
+         * 搜索入口 hook，由 `:app` 的 `PlayHmApplication` 赋值：
+         * `StockFlashListActivity.stockSearchOpener = { ctx ->
+         *      ctx.startActivity(MarketSearchActivity.createIntent(ctx)) }`
+         */
+        @Volatile
+        var stockSearchOpener: ((Context) -> Unit)? = null
 
-        fun createIntent(
-            context: Context,
-            initialTab: Int = TAB_FLASH,
-        ): Intent = Intent(context, StockFlashListActivity::class.java).apply {
-            putExtra(EXTRA_INITIAL_TAB, initialTab)
-        }
+        fun createIntent(context: Context): Intent =
+            Intent(context, StockFlashListActivity::class.java)
     }
 }
 

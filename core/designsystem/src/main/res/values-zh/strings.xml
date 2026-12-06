@@ -497,4 +497,11 @@
     <string name="market_row_amplitude">振 %1$s</string>
     <string name="market_chart_mode_minute_5d">五日</string>
     <string name="market_sector_constituents">成分股</string>
+    <string name="market_watchlist_title">自选股</string>
+    <string name="market_watchlist_back">返回</string>
+    <string name="market_watchlist_refresh">刷新</string>
+    <string name="market_watchlist_empty_title">还没有自选股</string>
+    <string name="market_watchlist_empty_desc">在搜索结果或个股详情页点「+」即可加入自选</string>
+    <string name="market_watchlist_empty_cta">去搜索</string>
+    <string name="market_search_entry">搜索</string>
 </resources>

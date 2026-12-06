@@ -97,6 +97,8 @@ class StockQuoteDetailActivity : AppCompatActivity() {
             viewModel.loadChart(forceRefresh = true)
         }
         binding.btnQuoteDetailColorScheme.setOnClickListener { toggleColorScheme() }
+        // 自选股星标（板块时隐藏，见 render）
+        binding.btnQuoteDetailWatchlist.setOnClickListener { viewModel.toggleWatchlist() }
         // 板块专属：从板块详情跳成分股榜单。个股时这个按钮一直是 gone。
         binding.btnQuoteDetailConstituents.setOnClickListener {
             val state = viewModel.uiState.value
@@ -180,6 +182,26 @@ class StockQuoteDetailActivity : AppCompatActivity() {
         // 标题
         binding.tvQuoteDetailTitle.text = if (state.name.isBlank()) state.code else "${state.name} ${state.code}"
         binding.btnQuoteDetailConstituents.isVisible = state.isBoard
+
+        // 星标：板块没有收藏概念 → 隐藏；个股按收藏状态换图标/描述
+        binding.btnQuoteDetailWatchlist.isVisible = !state.isBoard
+        if (!state.isBoard) {
+            // 同一颗星，靠 tint 区分收藏与否（实心强调色 = 已收藏）
+            binding.btnQuoteDetailWatchlist.contentDescription = getString(
+                if (state.isInWatchlist) {
+                    com.playhm.android.core.designsystem.R.string.stock_watchlist_added
+                } else {
+                    com.playhm.android.core.designsystem.R.string.stock_watchlist_add
+                },
+            )
+            // 已收藏用强调色实心，未收藏用主题前景色
+            val tint = if (state.isInWatchlist) {
+                palette.accentLine
+            } else {
+                palette.textSecondary
+            }
+            binding.btnQuoteDetailWatchlist.setColorFilter(tint)
+        }
 
         // 报价头
         val snapshot = state.snapshot
