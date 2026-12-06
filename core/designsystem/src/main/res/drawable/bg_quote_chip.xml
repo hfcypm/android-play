@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 行情页签/排序 chip：选中=强调色实心，未选中=透明（用户点选后由代码切 isSelected） -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/palAccent" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/palPill" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+</selector>

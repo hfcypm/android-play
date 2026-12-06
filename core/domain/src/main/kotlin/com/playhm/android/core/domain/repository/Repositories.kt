@@ -9,12 +9,32 @@ import com.playhm.android.core.model.CoinRecord
 import com.playhm.android.core.model.CollectArticle
 import com.playhm.android.core.model.HistoryEntry
 import com.playhm.android.core.model.LanguageMode
+import com.playhm.android.core.model.market.Adjust
+import com.playhm.android.core.model.market.BillboardEntry
+import com.playhm.android.core.model.market.BlockTradeEntry
+import com.playhm.android.core.model.market.CandleSeries
+import com.playhm.android.core.model.market.FundFlow
+import com.playhm.android.core.model.market.IndexQuote
+import com.playhm.android.core.model.market.KPeriod
+import com.playhm.android.core.model.market.LimitPools
+import com.playhm.android.core.model.market.MarginSeries
+import com.playhm.android.core.model.market.MarketBreadth
+import com.playhm.android.core.model.market.MarketModule
+import com.playhm.android.core.model.market.MarketSort
+import com.playhm.android.core.model.market.MinuteSeries
+import com.playhm.android.core.model.market.OrderBook
+import com.playhm.android.core.model.market.QuotePage
+import com.playhm.android.core.model.market.QuoteSnapshot
+import com.playhm.android.core.model.market.SectorKind
+import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
+import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
-import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockFlashPage
+import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockIntradaySeries
 import com.playhm.android.core.model.StockKlineSeries
 import com.playhm.android.core.model.StockMarketBoard
@@ -112,6 +132,7 @@ interface SettingsRepository {
     suspend fun setLanguageMode(mode: LanguageMode)
     suspend fun setSkin(skin: AppSkin)
     suspend fun setReaderFontRatio(ratio: ReaderFontRatio)
+    suspend fun setQuoteColorScheme(scheme: QuoteColorScheme)
 }
 
 data class HttpBinRawEcho(
@@ -145,69 +166,136 @@ interface StockFlashRepository {
     ): AppResult<StockFlashPage>
 }
 
-interface StockMarketRepository {
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 行情（A 股，见 docs/07-ashare-market-design.md）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A 股行情仓库。
+ *
+ * 一律返回 [AppResult]；分页接口的 `page` 从 **1** 开始（与上游一致）。
+ * 缓存由实现层内部处理，调用方不需要关心 TTL。
+ */
+interface MarketRepository {
+
+    /** 列表（个股）。[fs] 来自 [BoardSegment.fs] 或 [MarketModule.listFs]。 */
+    suspend fun getQuoteList(
+        fs: String,
+        sort: MarketSort,
+        desc: Boolean,
+        page: Int,
+        pageSize: Int = 100,
+        forceRefresh: Boolean = false,
+    ): AppResult<QuotePage>
+
+    /** 指数横滑卡的批量快照。 */
+    suspend fun getIndexQuotes(secIds: List<String>, forceRefresh: Boolean = false): AppResult<List<IndexQuote>>
+
+    /** 个股/指数/板块快照。 */
+    suspend fun getSnapshot(secId: String, forceRefresh: Boolean = false): AppResult<QuoteSnapshot>
+
+    /** 五档盘口（不含缓存：盘口 1 秒就过期）。 */
+    suspend fun getOrderBook(secId: String): AppResult<OrderBook>
+
+    /** 分时（[days] = 1 或 5）。 */
+    suspend fun getMinuteSeries(secId: String, days: Int = 1, forceRefresh: Boolean = false): AppResult<MinuteSeries>
+
+    /** K 线。 */
+    suspend fun getCandles(
+        secId: String,
+        period: KPeriod,
+        adjust: Adjust = Adjust.PRE,
+        limit: Int = 320,
+        forceRefresh: Boolean = false,
+    ): AppResult<CandleSeries>
+
+    /** 逐笔成交（最近 [limit] 笔）。 */
+    suspend fun getTicks(secId: String, limit: Int = 60): AppResult<List<Tick>>
+
+    /** 个股资金流（今日 + 5/10 日）。 */
+    suspend fun getFundFlow(secId: String, forceRefresh: Boolean = false): AppResult<FundFlow>
+
+    /** 全市场涨跌分布。京市等无全市场口径时由实现层降级为本地聚合（`local = true`）。 */
+    suspend fun getBreadth(module: MarketModule?, forceRefresh: Boolean = false): AppResult<MarketBreadth>
+
+    /** 涨停 / 跌停 / 炸板池。 */
+    suspend fun getLimitPools(forceRefresh: Boolean = false): AppResult<LimitPools>
+
+    /** 板块列表（行业 / 概念 / 地域）。 */
+    suspend fun getSectors(
+        kind: SectorKind,
+        sort: MarketSort = MarketSort.CHANGE,
+        desc: Boolean = true,
+        forceRefresh: Boolean = false,
+    ): AppResult<List<SectorRow>>
+
+    /** 板块成分股（按涨幅降序的第一页）。 */
+    suspend fun getSectorConstituents(
+        sectorCode: String,
+        sort: MarketSort = MarketSort.CHANGE,
+        page: Int = 1,
+        pageSize: Int = 100,
+        forceRefresh: Boolean = false,
+    ): AppResult<QuotePage>
+
+    /** 两融（T+1，按日期倒序）。 */
+    suspend fun getMargin(code: String, days: Int = 60, forceRefresh: Boolean = false): AppResult<MarginSeries>
+
+    /** 龙虎榜（[date] 为 `yyyy-MM-dd`；传空串表示上游最新交易日）。 */
+    suspend fun getBillboard(date: String, forceRefresh: Boolean = false): AppResult<List<BillboardEntry>>
+
+    /** 大宗交易。[code] 为空表示全市场。 */
+    suspend fun getBlockTrades(code: String? = null, forceRefresh: Boolean = false): AppResult<List<BlockTradeEntry>>
+
+    /** 个股所属板块（行业/概念/地域 chips）。 */
+    suspend fun getStockSectors(secId: String, forceRefresh: Boolean = false): AppResult<List<SectorRow>>
+
+    // ── 搜索 ────────────────────────────────────────────────────────────────
+
     /**
-     * Searches A-Share equities, indices, and ETFs by 6-digit code, Chinese name, or pinyin initials,
-     * enriched with live price and change percentage.
+     * 按 6 位代码 / 中文名 / 拼音首字母搜索 A 股、指数与 ETF。
+     *
+     * 上游：腾讯 `smartbox.gtimg.cn/s3/`（主）→ 东财 `searchapi.eastmoney.com`（备）。
+     * 结果已带实时价格与涨跌幅，可直接渲染。
      */
     suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>>
 
-    /**
-     * Fetches batch live quote snapshots for symbols (e.g. `sh000001`, `sz399001`, `sz399006`).
-     */
+    /** 批量快照（自选股列表用；一次请求最多 60 个 symbol）。 */
     suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>>
 
-    /**
-     * Fetches full real-time quote + 5-level bid/ask order book for a single stock/index.
-     */
+    /** 单只标的的实时报价 + 五档盘口（lab 详情页迁移后仍用它）。 */
     suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail>
 
-    /**
-     * Fetches 1-day (`days = 1`) or 5-day (`days = 5`) intraday minute series with VWAP average price.
-     */
+    /** 分时序列；[days] = 1 或 5。含均价线。 */
     suspend fun getIntradaySeries(symbol: String, days: Int = 1): AppResult<StockIntradaySeries>
 
-    /**
-     * Fetches forward-adjusted (`qfq`) K-line candle bars (`day`, `week`, or `month`) with MA5/10/20.
-     */
+    /** 前复权 K 线（日/周/月），带 MA5/10/20。 */
     suspend fun getKlineSeries(
         symbol: String,
         period: StockChartPeriod = StockChartPeriod.KLINE_DAY,
         count: Int = 120,
     ): AppResult<StockKlineSeries>
 
-    // --- Local Database Watchlist (`自选股`) ---
+    // ── 自选股（本地 Room，符号形如 `sh600519`）────────────────────────────
 
-    /**
-     * Reactive set of normalized stock symbols (`sh600519`, `sz300750`, ...) currently in the
-     * local watchlist database, ordered by `added_at DESC` (newly added first).
-     */
+    /** 反应式自选股符号集合（按加入时间倒序）。 */
     val watchlistSymbols: Flow<Set<String>>
 
-    /**
-     * Reactive total count of saved watchlist stocks.
-     */
+    /** 反应式自选股数量。 */
     val watchlistCount: Flow<Int>
 
-    /**
-     * Reactive membership flag for a single [symbol].
-     */
+    /** 某只票是否已收藏。 */
     fun observeIsInWatchlist(symbol: String): Flow<Boolean>
 
-    /**
-     * Loads a 1-based [page] of [pageSize] (`30` by default) watchlist stocks from local Room DB
-     * ordered by `added_at DESC` (newest added at index 0), optionally enriched with real-time
-     * batch quotes when [refreshLiveQuotes] is `true`.
-     */
+    /** 分页读自选股；[refreshLiveQuotes] 为真时用批量快照回填并刷新本地缓存。 */
     suspend fun getWatchlistPage(
         page: Int = 1,
         pageSize: Int = WatchlistStockItem.PAGE_SIZE,
         refreshLiveQuotes: Boolean = true,
     ): AppResult<WatchlistStockPage>
 
-    /**
-     * Inserts or bumps a stock to the #1 position (`added_at = now`) in local watchlist DB.
-     */
+    /** 收藏（已存在则置顶）。 */
     suspend fun addToWatchlist(
         symbol: String,
         code: String,
@@ -218,15 +306,10 @@ interface StockMarketRepository {
         changePercent: Double? = null,
     )
 
-    /**
-     * Removes [symbol] from local watchlist DB.
-     */
+    /** 取消收藏。 */
     suspend fun removeFromWatchlist(symbol: String)
 
-    /**
-     * Toggles watchlist membership for [symbol]. Returns `true` if the stock is now in the
-     * watchlist (added at first position), or `false` if it was removed.
-     */
+    /** 切换收藏；返回 `true` 表示现在已收藏。 */
     suspend fun toggleWatchlist(
         symbol: String,
         code: String,
@@ -237,4 +320,3 @@ interface StockMarketRepository {
         changePercent: Double? = null,
     ): Boolean
 }
-

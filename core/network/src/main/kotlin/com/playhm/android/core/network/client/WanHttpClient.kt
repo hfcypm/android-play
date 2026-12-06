@@ -76,6 +76,16 @@ class WanHttpClient(
         enforceUpstreamAllowlist: Boolean = customBaseUrl == null,
         retriesOverride: Int? = null,
         timeoutMsOverride: Long? = null,
+        /**
+         * 额外请求头（行情源需要 `Referer` / `User-Agent` 伪装与 `Accept-Encoding`）。
+         * 默认空 Map，WanAndroid 业务请求不受影响。
+         */
+        headers: Map<String, String> = emptyMap(),
+        /**
+         * 强制响应字符集。为 null 时用 `Content-Type` 里声明的字符集（默认 UTF-8）；
+         * 腾讯行情 `qt.gtimg.cn` 返回 GBK 且**不带** charset，必须显式传 `charset("GBK")`。
+         */
+        charset: java.nio.charset.Charset? = null,
     ): RawHttpResult = withContext(ioDispatcher) {
         if (enforceUpstreamAllowlist) {
             val policy = UpstreamPolicy.classifyUpstreamPath(path)
@@ -114,7 +124,7 @@ class WanHttpClient(
             }
 
             try {
-                val request = buildRequest(resolvedUrl, upperMethod, form, jsonBody)
+                val request = buildRequest(resolvedUrl, upperMethod, form, jsonBody, headers)
                 val callClient = if (remaining < READ_TIMEOUT_MS) {
                     okHttpClient.newBuilder()
                         .callTimeout(remaining, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -125,7 +135,7 @@ class WanHttpClient(
 
                 val response = callClient.newCall(request).awaitResponse()
                 response.use { resp ->
-                    val bodyText = readBodyWithCap(resp, maxUpstreamBytes)
+                    val bodyText = readBodyWithCap(resp, maxUpstreamBytes, charset)
                     return@withContext RawHttpResult(
                         status = resp.code,
                         ok = resp.isSuccessful,
@@ -215,8 +225,10 @@ class WanHttpClient(
         method: String,
         form: Map<String, String>?,
         jsonBody: String?,
+        headers: Map<String, String> = emptyMap(),
     ): Request {
         val builder = Request.Builder().url(url)
+        headers.forEach { (name, value) -> builder.header(name, value) }
         when {
             method == "GET" -> builder.get()
             form != null -> {
@@ -235,7 +247,11 @@ class WanHttpClient(
         return builder.build()
     }
 
-    private fun readBodyWithCap(response: Response, maxBytes: Long): String {
+    private fun readBodyWithCap(
+        response: Response,
+        maxBytes: Long,
+        overrideCharset: java.nio.charset.Charset? = null,
+    ): String {
         val body = response.body ?: return ""
         val declaredLength = body.contentLength()
         if (declaredLength > maxBytes) {
@@ -262,7 +278,9 @@ class WanHttpClient(
                 )
             }
         }
-        val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+        val charset = overrideCharset
+            ?: body.contentType()?.charset(Charsets.UTF_8)
+            ?: Charsets.UTF_8
         return buffer.readString(charset)
     }
 

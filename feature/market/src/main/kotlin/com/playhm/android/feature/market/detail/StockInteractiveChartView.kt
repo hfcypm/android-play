@@ -1,4 +1,4 @@
-package com.playhm.android.feature.lab
+package com.playhm.android.feature.market.detail
 
 import android.annotation.SuppressLint
 import android.content.Context

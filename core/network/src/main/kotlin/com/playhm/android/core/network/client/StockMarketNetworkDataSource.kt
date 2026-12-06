@@ -4,7 +4,7 @@ import com.playhm.android.core.common.dispatcher.Dispatcher
 import com.playhm.android.core.common.dispatcher.PlayHmDispatchers
 import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.error.WanErrorKind
-import com.playhm.android.core.model.OrderBookLevel
+import com.playhm.android.core.model.StockBookLevel
 import com.playhm.android.core.model.StockCandleBar
 import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockIntradayPoint
@@ -428,19 +428,19 @@ class StockMarketNetworkDataSource internal constructor(
         val isIndex = isIndexSymbol(symbol, code)
         val board = classifyBoard(symbol.take(2), code, if (isIndex) "ZS" else "")
 
-        val bids = mutableListOf<OrderBookLevel>()
-        val asks = mutableListOf<OrderBookLevel>()
+        val bids = mutableListOf<StockBookLevel>()
+        val asks = mutableListOf<StockBookLevel>()
         if (!isIndex && f.size >= 29) {
             for (lvl in 1..5) {
                 val bidPrice = f.doubleAt(9 + (lvl - 1) * 2) ?: 0.0
                 val bidVol = f.longAt(10 + (lvl - 1) * 2) ?: 0L
                 if (bidPrice > 0.0 || bidVol > 0L) {
-                    bids += OrderBookLevel(level = lvl, price = bidPrice, volumeHands = bidVol)
+                    bids += StockBookLevel(level = lvl, price = bidPrice, volumeHands = bidVol)
                 }
                 val askPrice = f.doubleAt(19 + (lvl - 1) * 2) ?: 0.0
                 val askVol = f.longAt(20 + (lvl - 1) * 2) ?: 0L
                 if (askPrice > 0.0 || askVol > 0L) {
-                    asks += OrderBookLevel(level = lvl, price = askPrice, volumeHands = askVol)
+                    asks += StockBookLevel(level = lvl, price = askPrice, volumeHands = askVol)
                 }
             }
         }
@@ -526,7 +526,7 @@ class StockMarketNetworkDataSource internal constructor(
             bidPairs.mapIndexedNotNull { idx, (pKey, vKey) ->
                 val p = data.num(pKey) ?: 0.0
                 val v = data.num(vKey)?.toLong() ?: 0L
-                if (p > 0.0 || v > 0L) OrderBookLevel(idx + 1, p, v) else null
+                if (p > 0.0 || v > 0L) StockBookLevel(idx + 1, p, v) else null
             }
         }
         val asks = if (isIndex) {
@@ -535,7 +535,7 @@ class StockMarketNetworkDataSource internal constructor(
             askPairs.mapIndexedNotNull { idx, (pKey, vKey) ->
                 val p = data.num(pKey) ?: 0.0
                 val v = data.num(vKey)?.toLong() ?: 0L
-                if (p > 0.0 || v > 0L) OrderBookLevel(idx + 1, p, v) else null
+                if (p > 0.0 || v > 0L) StockBookLevel(idx + 1, p, v) else null
             }
         }
 

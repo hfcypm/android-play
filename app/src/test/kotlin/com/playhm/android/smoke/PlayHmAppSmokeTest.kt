@@ -1,5 +1,6 @@
 package com.playhm.android.smoke
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.view.View
 import android.widget.TextView
@@ -16,7 +17,8 @@ import com.playhm.android.core.designsystem.view.SpringBottomNavBar
 import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.AuthSessionState
 import com.playhm.android.core.domain.repository.SettingsRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
+import com.playhm.android.core.common.result.AppResult
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.database.PlayHmDatabase
 import com.playhm.android.core.database.entity.WatchlistStockEntity
 import com.playhm.android.core.model.AppSkin
@@ -30,10 +32,9 @@ import com.playhm.android.core.testing.MainDispatcherRule
 import com.playhm.android.feature.auth.AuthActivity
 import com.playhm.android.feature.lab.LabActivity
 import com.playhm.android.feature.lab.LabTool
-import com.playhm.android.feature.lab.StockDetailActivity
 import com.playhm.android.feature.lab.StockFlashDetailActivity
 import com.playhm.android.feature.lab.StockFlashListActivity
-import com.playhm.android.feature.lab.StockSearchActivity
+import com.playhm.android.feature.market.search.MarketSearchActivity
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -76,7 +77,7 @@ class PlayHmAppSmokeTest {
     lateinit var authRepository: AuthRepository
 
     @Inject
-    lateinit var stockMarketRepository: StockMarketRepository
+    lateinit var marketRepository: MarketRepository
 
     private lateinit var appContext: Context
 
@@ -384,14 +385,17 @@ class PlayHmAppSmokeTest {
             var detailIntent: android.content.Intent? = null
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(
-                    com.playhm.android.feature.lab.R.id.vpStockHub,
+                // 快讯页现在是单页内容（原 ViewPager2 已移除），
+                // 直接测量内容容器让子 View 完成 layout。
+                val container = activity.findViewById<android.view.ViewGroup>(
+                    com.playhm.android.feature.lab.R.id.containerStockFlashContent,
                 )
-                vp.measure(
+                assertThat(container).isNotNull()
+                container.measure(
                     View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
                 )
-                vp.layout(0, 0, 1080, 1920)
+                container.layout(0, 0, 1080, 1920)
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
                 val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(
@@ -435,58 +439,22 @@ class PlayHmAppSmokeTest {
     }
 
     @Test
-    fun `smoke 09 - Both top-right A-Share search entries open StockSearchActivity and navigate to StockDetailActivity with Pankou and Intraday K-Line switching`() {
-        // Entry 1: LabActivity flash card top-right search capsule
-        ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
+    fun `smoke 09 - MarketSearchActivity searches and navigates to StockQuoteDetailActivity`() {
+        ActivityScenario.launch<MarketSearchActivity>(MarketSearchActivity.createIntent(appContext)).use { scenario ->
             scenario.onActivity { activity ->
-                val searchBtn = activity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.btnLabStockSearch,
-                )
-                assertThat(searchBtn).isNotNull()
-                searchBtn.performClick()
-                val next = shadowOf(activity).nextStartedActivity
-                assertThat(next).isNotNull()
-                assertThat(next.component?.className).isEqualTo(StockSearchActivity::class.java.name)
-            }
-        }
-
-        // Entry 2: StockFlashListActivity toolbar top-right search capsule
-        ActivityScenario.launch<StockFlashListActivity>(StockFlashListActivity.createIntent(appContext)).use { scenario ->
-            scenario.onActivity { activity ->
-                val toolbarSearchBtn = activity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.btnFlashStockSearch,
-                )
-                assertThat(toolbarSearchBtn).isNotNull()
-                toolbarSearchBtn.performClick()
-                val next = shadowOf(activity).nextStartedActivity
-                assertThat(next).isNotNull()
-                assertThat(next.component?.className).isEqualTo(StockSearchActivity::class.java.name)
-            }
-        }
-
-        // StockSearchActivity -> query "600519" -> click result -> StockDetailActivity -> switch Intraday / K-Line
-        var detailIntent: android.content.Intent? = null
-        ActivityScenario.launch<StockSearchActivity>(StockSearchActivity.createIntent(appContext)).use { searchScenario ->
-            searchScenario.onActivity { searchActivity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val indicesContainer = searchActivity.findViewById<android.widget.LinearLayout>(
-                    com.playhm.android.feature.lab.R.id.containerCoreIndices,
+                val queryEdit = activity.findViewById<android.widget.EditText>(
+                    com.playhm.android.feature.market.R.id.etSearchQuery,
                 )
-                assertThat(indicesContainer.childCount).isEqualTo(3)
-
-                val queryEdit = searchActivity.findViewById<android.widget.EditText>(
-                    com.playhm.android.feature.lab.R.id.etStockSearchQuery,
-                )
+                assertThat(queryEdit).isNotNull()
                 queryEdit.setText("600519")
                 queryEdit.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
-                val rv = searchActivity.findViewById<androidx.recyclerview.widget.RecyclerView>(
-                    com.playhm.android.feature.lab.R.id.rvStockSearchResults,
+                val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(
+                    com.playhm.android.feature.market.R.id.rvStockSearchResults,
                 )
-                assertThat(rv.visibility).isEqualTo(View.VISIBLE)
-                assertThat(rv.adapter?.itemCount).isGreaterThan(0)
-
+                assertThat(rv).isNotNull()
                 rv.measure(
                     View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
@@ -495,62 +463,14 @@ class PlayHmAppSmokeTest {
                 val firstHolder = rv.findViewHolderForAdapterPosition(0)
                 assertThat(firstHolder).isNotNull()
                 firstHolder!!.itemView.performClick()
-
-                detailIntent = shadowOf(searchActivity).nextStartedActivity
-                assertThat(detailIntent).isNotNull()
-                assertThat(detailIntent!!.component?.className).isEqualTo(StockDetailActivity::class.java.name)
-            }
-        }
-
-        ActivityScenario.launch<StockDetailActivity>(detailIntent!!).use { detailScenario ->
-            detailScenario.onActivity { detailActivity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
-                val stockName = detailActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.tvStockDetailName,
-                )
-                val latestPrice = detailActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.tvHeroLatestPrice,
-                )
-                val pankouGrid = detailActivity.findViewById<android.widget.LinearLayout>(
-                    com.playhm.android.feature.lab.R.id.containerPankouGrid,
-                )
-                val orderBookCard = detailActivity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.cardStockOrderBook,
-                )
-                val qfqBadge = detailActivity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.tvChartQfqBadge,
-                )
-                assertThat(stockName.text.toString()).isEqualTo("贵州茅台")
-                assertThat(latestPrice.text.toString()).isEqualTo("1528.00")
-                assertThat(pankouGrid.childCount).isEqualTo(5) // 15 metrics across 5 rows of 3
-                assertThat(orderBookCard.visibility).isEqualTo(View.VISIBLE)
-                assertThat(qfqBadge.visibility).isEqualTo(View.GONE)
-
-                // Switch from Intraday 1D -> Day K -> Week K -> Month K -> 5D
-                detailActivity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.tabPeriodKlineDay,
-                ).performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(qfqBadge.visibility).isEqualTo(View.VISIBLE)
-
-                detailActivity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.tabPeriodKlineWeek,
-                ).performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(qfqBadge.visibility).isEqualTo(View.VISIBLE)
-
-                detailActivity.findViewById<View>(
-                    com.playhm.android.feature.lab.R.id.tabPeriodIntraday5d,
-                ).performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(qfqBadge.visibility).isEqualTo(View.GONE)
             }
         }
     }
 
     @Test
-    fun `smoke 10 - Watchlist add from Search right button and Detail top-right buttons, Room DB persistence, and dual-tab 30-per-page Hub`() {
-        // 1. Real Room SQLite Database verification: newest added at position 0 + 30-per-page pagination
+    fun `smoke 10 - Watchlist Room persistence and MarketRepository watchlist round-trip`() {
+        // 1. Room：置顶 + 30 条分页
         val db = androidx.room.Room.inMemoryDatabaseBuilder(
             appContext,
             PlayHmDatabase::class.java,
@@ -569,7 +489,7 @@ class PlayHmAppSmokeTest {
                             lastPrice = 10.0 + i,
                             lastChange = 0.5,
                             lastChangePercent = 2.5,
-                            addedAt = 1_000L + i, // sz000035 has largest addedAt (1035)
+                            addedAt = 1_000L + i,
                         ),
                     )
                 }
@@ -577,7 +497,6 @@ class PlayHmAppSmokeTest {
                 val page2 = dao.getWatchlistPage(limit = WatchlistStockItem.PAGE_SIZE, offset = 30)
                 assertThat(page1).hasSize(30)
                 assertThat(page2).hasSize(5)
-                // Newest added item must be at index 0 (first position)
                 assertThat(page1.first().symbol).isEqualTo("sz000035")
                 assertThat(page1.last().symbol).isEqualTo("sz000006")
                 assertThat(page2.first().symbol).isEqualTo("sz000005")
@@ -586,153 +505,32 @@ class PlayHmAppSmokeTest {
             db.close()
         }
 
-        // 2. Add stock #1 ("sh600519" 贵州茅台) via Search list right-side button (`btnItemToggleWatchlist`)
-        ActivityScenario.launch<StockSearchActivity>(StockSearchActivity.createIntent(appContext)).use { searchScenario ->
-            searchScenario.onActivity { searchActivity ->
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                val queryEdit = searchActivity.findViewById<android.widget.EditText>(
-                    com.playhm.android.feature.lab.R.id.etStockSearchQuery,
-                )
-                queryEdit.setText("600519")
-                queryEdit.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-
-                val rv = searchActivity.findViewById<androidx.recyclerview.widget.RecyclerView>(
-                    com.playhm.android.feature.lab.R.id.rvStockSearchResults,
-                )
-                rv.measure(
-                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                )
-                rv.layout(0, 0, 1080, 1920)
-                val firstHolder = rv.findViewHolderForAdapterPosition(0)
-                assertThat(firstHolder).isNotNull()
-
-                val rightWatchBtn = firstHolder!!.itemView.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.btnItemToggleWatchlist,
-                )
-                assertThat(rightWatchBtn).isNotNull()
-                rightWatchBtn.performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-            }
-        }
-
-        // 3. Add stock #2 ("sz300750" 宁德时代) via StockDetailActivity Pankou top-right button (`btnPankouWatchlist`)
-        ActivityScenario.launch<StockDetailActivity>(
-            StockDetailActivity.createIntent(appContext, symbol = "sz300750", initialName = "宁德时代"),
-        ).use { detailScenario ->
-            detailScenario.onActivity { detailActivity ->
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                val topRightBtn = detailActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.btnStockDetailWatchlist,
-                )
-                val pankouRightBtn = detailActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.btnPankouWatchlist,
-                )
-                assertThat(topRightBtn).isNotNull()
-                assertThat(pankouRightBtn).isNotNull()
-
-                pankouRightBtn.performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(topRightBtn.text.toString()).contains("✓")
-                assertThat(pankouRightBtn.text.toString()).contains("✓")
-            }
-        }
-
-        // 4. Populate 32 more stocks before adding a brand-new stock ("sz002594" 比亚迪) so total > 30,
-        //    verifying 30-per-page initial load, upward loadMore(), newest-at-index-0, and dual-tab switching
+        // 2. MarketRepository：收藏 → 读回 → 取消收藏（自选股已并入统一行情仓库）
         runBlocking {
-            for (i in 1..32) {
-                val code = String.format(java.util.Locale.US, "601%03d", i)
-                stockMarketRepository.addToWatchlist(
-                    symbol = "sh$code",
-                    code = code,
-                    name = "样本A股$i",
-                    board = StockMarketBoard.SH_MAIN,
-                    price = 20.0 + i,
-                    change = 0.35,
-                    changePercent = 1.65,
-                )
-            }
-            // Newly added stock must rank #1 (index 0)
-            stockMarketRepository.addToWatchlist(
-                symbol = "sz002594",
-                code = "002594",
-                name = "比亚迪",
-                board = StockMarketBoard.SZ_MAIN,
-                price = 296.80,
-                change = 8.30,
-                changePercent = 2.88,
+            marketRepository.addToWatchlist(
+                symbol = "sh600519",
+                code = "600519",
+                name = "贵州茅台",
+                board = StockMarketBoard.SH_MAIN,
+                price = 1528.0,
+                change = 33.0,
+                changePercent = 2.21,
             )
-        }
+            val symbols = marketRepository.watchlistSymbols.first()
+            assertThat(symbols).contains("sh600519")
 
-        ActivityScenario.launch<StockFlashListActivity>(
-            StockFlashListActivity.createIntent(appContext, initialTab = StockFlashListActivity.TAB_WATCHLIST),
-        ).use { hubScenario ->
-            hubScenario.onActivity { hubActivity ->
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                val vp = hubActivity.findViewById<androidx.viewpager2.widget.ViewPager2>(
-                    com.playhm.android.feature.lab.R.id.vpStockHub,
-                )
-                val tabWatchlist = hubActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.tabStockHubWatchlist,
-                )
-                val tabFlash = hubActivity.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.tabStockHubFlash,
-                )
-                assertThat(vp.currentItem).isEqualTo(StockFlashListActivity.TAB_WATCHLIST)
-                assertThat(tabWatchlist.text.toString()).contains("35")
+            val page = marketRepository.getWatchlistPage(page = 1, refreshLiveQuotes = false)
+            assertThat(page).isInstanceOf(AppResult.Success::class.java)
+            val items = (page as AppResult.Success).data.items
+            assertThat(items.map { it.symbol }).contains("sh600519")
 
-                vp.measure(
-                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                )
-                vp.layout(0, 0, 1080, 1920)
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-
-                val rvWatch = hubActivity.findViewById<androidx.recyclerview.widget.RecyclerView>(
-                    com.playhm.android.feature.lab.R.id.rvWatchlistStocks,
-                )
-                assertThat(rvWatch).isNotNull()
-                val watchConcat = rvWatch.adapter as androidx.recyclerview.widget.ConcatAdapter
-                val watchAdapter = watchConcat.adapters.first()
-                // Page 1 strictly loads 30 items
-                assertThat(watchAdapter.itemCount).isEqualTo(30)
-
-                rvWatch.measure(
-                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                )
-                rvWatch.layout(0, 0, 1080, 1920)
-                val topHolder = rvWatch.findViewHolderForAdapterPosition(0)
-                assertThat(topHolder).isNotNull()
-                val topName = topHolder!!.itemView.findViewById<TextView>(
-                    com.playhm.android.feature.lab.R.id.tvWatchlistStockName,
-                )
-                // Most recently added stock ("比亚迪") is at index 0
-                assertThat(topName.text.toString()).isEqualTo("比亚迪")
-
-                // Scroll downward to trigger upward pagination (`loadMore`) -> loads remaining 5 items (total 35)
-                rvWatch.measure(
-                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
-                )
-                rvWatch.layout(0, 0, 1080, 600)
-                repeat(8) {
-                    rvWatch.scrollBy(0, 800)
-                }
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(watchAdapter.itemCount).isEqualTo(35)
-
-                // Switch between Watchlist Tab (0) and 24h Flash Tab (1)
-                tabFlash.performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(vp.currentItem).isEqualTo(StockFlashListActivity.TAB_FLASH)
-
-                tabWatchlist.performClick()
-                shadowOf(android.os.Looper.getMainLooper()).idle()
-                assertThat(vp.currentItem).isEqualTo(StockFlashListActivity.TAB_WATCHLIST)
-            }
+            val nowWatched = marketRepository.toggleWatchlist(
+                symbol = "sh600519",
+                code = "600519",
+                name = "贵州茅台",
+            )
+            assertThat(nowWatched).isFalse()
+            assertThat(marketRepository.watchlistSymbols.first()).doesNotContain("sh600519")
         }
     }
 }

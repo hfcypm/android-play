@@ -383,7 +383,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="268dp">
 
-                            <com.playhm.android.feature.lab.StockInteractiveChartView
+                            <com.playhm.android.feature.market.detail.StockInteractiveChartView
                                 android:id="@+id/chartStockInteractive"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent" />

@@ -1,4 +1,4 @@
-package com.playhm.android.feature.lab
+package com.playhm.android.feature.market.detail
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -9,16 +9,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -34,647 +29,38 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
-import com.playhm.android.core.model.OrderBookLevel
+import com.playhm.android.core.model.StockBookLevel
 import com.playhm.android.core.model.StockCandleBar
 import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockIntradaySeries
 import com.playhm.android.core.model.StockMarketBoard
 import com.playhm.android.core.model.StockQuoteDetail
-import com.playhm.android.core.model.StockSearchCandidate
 import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.ext.launchOnStarted
 import com.playhm.android.core.ui.ext.toFriendlyMessage
-import com.playhm.android.feature.lab.databinding.ActivityStockDetailBinding
-import com.playhm.android.feature.lab.databinding.ActivityStockSearchBinding
-import com.playhm.android.feature.lab.databinding.ItemStockSearchResultBinding
+import com.playhm.android.feature.market.databinding.ActivityStockDetailBinding
+import com.playhm.android.feature.market.search.MarketSearchActivity
+import com.playhm.android.feature.market.search.WatchlistToggleEvent
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-
-// =============================================================================
-// 1. A-Share Stock Search ViewModel, Adapter & Activity (+ Right-Side Watchlist Button)
-// =============================================================================
-
-data class WatchlistToggleEvent(
-    val symbol: String,
-    val displayName: String,
-    val added: Boolean,
-)
-
-data class StockSearchUiState(
-    val query: String = "",
-    val isSearching: Boolean = false,
-    val results: List<StockSearchCandidate> = emptyList(),
-    val coreIndices: List<StockQuoteDetail> = emptyList(),
-    val hotStocks: List<StockSearchCandidate> = emptyList(),
-    val watchlistSymbols: Set<String> = emptySet(),
-    val error: Throwable? = null,
-)
-
-@OptIn(FlowPreview::class)
-@HiltViewModel
-class StockSearchViewModel @Inject constructor(
-    private val stockMarketRepository: StockMarketRepository,
-) : ViewModel() {
-
-    private val queryFlow = MutableStateFlow("")
-    private val _uiState = MutableStateFlow(StockSearchUiState())
-    val uiState: StateFlow<StockSearchUiState> = _uiState.asStateFlow()
-
-    private val _watchlistEvents = Channel<WatchlistToggleEvent>(Channel.BUFFERED)
-    val watchlistEvents = _watchlistEvents.receiveAsFlow()
-
-    private var activeSearchJob: Job? = null
-
-    init {
-        loadDiscoveryQuotes()
-        viewModelScope.launch {
-            stockMarketRepository.watchlistSymbols.collect { symbols ->
-                _uiState.update { it.copy(watchlistSymbols = symbols) }
-            }
-        }
-        viewModelScope.launch {
-            queryFlow
-                .debounce(260L)
-                .distinctUntilChanged()
-                .collectLatest { q ->
-                    executeSearch(q)
-                }
-        }
-    }
-
-    fun updateQuery(raw: String) {
-        val trimmed = raw.trim()
-        _uiState.update {
-            it.copy(
-                query = trimmed,
-                isSearching = trimmed.isNotEmpty(),
-                error = null,
-            )
-        }
-        queryFlow.value = trimmed
-        if (trimmed.isEmpty()) {
-            activeSearchJob?.cancel()
-            _uiState.update { it.copy(isSearching = false, results = emptyList()) }
-        }
-    }
-
-    fun submitImmediateSearch(raw: String) {
-        val trimmed = raw.trim()
-        queryFlow.value = trimmed
-        executeSearch(trimmed)
-    }
-
-    fun refreshDiscovery() {
-        loadDiscoveryQuotes()
-    }
-
-    fun toggleWatchlist(candidate: StockSearchCandidate) {
-        viewModelScope.launch {
-            val added = stockMarketRepository.toggleWatchlist(
-                symbol = candidate.symbol,
-                code = candidate.code,
-                name = candidate.name,
-                board = candidate.board,
-                price = candidate.price,
-                change = candidate.change,
-                changePercent = candidate.changePercent,
-            )
-            _watchlistEvents.send(
-                WatchlistToggleEvent(
-                    symbol = candidate.symbol,
-                    displayName = candidate.name.ifBlank { candidate.code },
-                    added = added,
-                ),
-            )
-        }
-    }
-
-    private fun loadDiscoveryQuotes() {
-        viewModelScope.launch {
-            val allSymbols = CORE_INDICES_SYMBOLS + HOT_STOCK_DEFAULTS.map { it.symbol }
-            when (val res = stockMarketRepository.getBatchQuotes(allSymbols)) {
-                is AppResult.Success -> {
-                    val map = res.data.associateBy { it.symbol }
-                    val indices = CORE_INDICES_SYMBOLS.mapNotNull { map[it] }
-                    val hot = HOT_STOCK_DEFAULTS.map { seed ->
-                        val live = map[seed.symbol]
-                        if (live != null) {
-                            seed.copy(
-                                name = live.name.ifBlank { seed.name },
-                                board = live.board,
-                                price = live.price,
-                                change = live.change,
-                                changePercent = live.changePercent,
-                            )
-                        } else {
-                            seed
-                        }
-                    }
-                    _uiState.update { it.copy(coreIndices = indices, hotStocks = hot) }
-                }
-                is AppResult.Error -> {
-                    if (_uiState.value.hotStocks.isEmpty()) {
-                        _uiState.update { it.copy(hotStocks = HOT_STOCK_DEFAULTS) }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun executeSearch(keyword: String) {
-        activeSearchJob?.cancel()
-        if (keyword.isBlank()) {
-            _uiState.update { it.copy(isSearching = false, results = emptyList(), error = null) }
-            return
-        }
-        _uiState.update { it.copy(isSearching = true, error = null) }
-        activeSearchJob = viewModelScope.launch {
-            when (val res = stockMarketRepository.searchStocks(keyword)) {
-                is AppResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isSearching = false,
-                            results = res.data,
-                            error = null,
-                        )
-                    }
-                }
-                is AppResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isSearching = false,
-                            results = emptyList(),
-                            error = res.error,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    companion object {
-        private val CORE_INDICES_SYMBOLS = listOf("sh000001", "sz399001", "sz399006")
-        private val HOT_STOCK_DEFAULTS = listOf(
-            StockSearchCandidate("sh600519", "600519", "贵州茅台", "GZMT", StockMarketBoard.SH_MAIN),
-            StockSearchCandidate("sz300750", "300750", "宁德时代", "NDSD", StockMarketBoard.SZ_CHINEXT),
-            StockSearchCandidate("sz002594", "002594", "比亚迪", "BYD", StockMarketBoard.SZ_MAIN),
-            StockSearchCandidate("sh688981", "688981", "中芯国际", "ZXGJ", StockMarketBoard.SH_STAR),
-            StockSearchCandidate("sz000001", "000001", "平安银行", "PAYH", StockMarketBoard.SZ_MAIN),
-        )
-    }
-}
-
-class StockSearchResultAdapter(
-    private val onClick: (StockSearchCandidate) -> Unit,
-    private val onToggleWatchlist: (StockSearchCandidate) -> Unit,
-) : ListAdapter<StockSearchCandidate, StockSearchResultAdapter.ViewHolder>(DiffCallback) {
-
-    private var watchedSymbols: Set<String> = emptySet()
-
-    fun updateWatchedSymbols(symbols: Set<String>) {
-        if (watchedSymbols == symbols) return
-        watchedSymbols = symbols
-        if (itemCount > 0) {
-            notifyItemRangeChanged(0, itemCount)
-        }
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemStockSearchResultBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false,
-        )
-        return ViewHolder(binding, onClick, onToggleWatchlist)
-    }
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = getItem(position)
-        val norm = item.symbol.lowercase(Locale.ROOT)
-        holder.bind(item, isWatched = norm in watchedSymbols)
-    }
-
-    class ViewHolder(
-        private val binding: ItemStockSearchResultBinding,
-        private val onClick: (StockSearchCandidate) -> Unit,
-        private val onToggleWatchlist: (StockSearchCandidate) -> Unit,
-    ) : RecyclerView.ViewHolder(binding.root) {
-
-        fun bind(item: StockSearchCandidate, isWatched: Boolean) {
-            val ctx = binding.root.context
-            binding.tvItemStockName.text = item.name.ifBlank { item.displayCode }
-            val isEn = ctx.resources.configuration.locales.get(0)?.language == "en"
-            binding.tvItemStockBoard.text = if (isEn) item.board.labelEn else item.board.labelZh
-            binding.tvItemStockCode.text = if (item.pinyin.isNotBlank()) {
-                "${item.displayCode} · ${item.pinyin}"
-            } else {
-                item.displayCode
-            }
-
-            val price = item.price
-            val pct = item.changePercent
-            val palette = StockColorPalette.from(ctx)
-            val signColor = palette.colorForDelta(pct ?: 0.0)
-
-            binding.tvItemStockPrice.text = price?.let { String.format(Locale.US, "%.2f", it) } ?: "--"
-            binding.tvItemStockPrice.setTextColor(
-                if (price != null) signColor else palette.neutralText,
-            )
-
-            binding.tvItemStockPct.text = pct?.let {
-                val sign = if (it > 0.0) "+" else ""
-                "$sign${String.format(Locale.US, "%.2f%%", it)}"
-            } ?: "--"
-            binding.tvItemStockPct.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = ctx.dp(8).toFloat()
-                setColor(if (pct != null) palette.pillColorForDelta(pct) else palette.flatBadgeBg)
-            }
-
-            styleWatchlistCapsuleButton(
-                button = binding.btnItemToggleWatchlist,
-                isWatched = isWatched,
-                palette = palette,
-            )
-
-            binding.cardStockSearchItem.setOnClickListener { onClick(item) }
-            binding.btnItemToggleWatchlist.setOnClickListener { onToggleWatchlist(item) }
-        }
-    }
-
-    private object DiffCallback : DiffUtil.ItemCallback<StockSearchCandidate>() {
-        override fun areItemsTheSame(oldItem: StockSearchCandidate, newItem: StockSearchCandidate): Boolean =
-            oldItem.symbol == newItem.symbol
-
-        override fun areContentsTheSame(oldItem: StockSearchCandidate, newItem: StockSearchCandidate): Boolean =
-            oldItem == newItem
-    }
-}
-
-@AndroidEntryPoint
-class StockSearchActivity : AppCompatActivity() {
-
-    @Inject
-    lateinit var settingsRepository: SettingsRepository
-
-    private val viewModel: StockSearchViewModel by viewModels()
-    private lateinit var binding: ActivityStockSearchBinding
-    private lateinit var resultAdapter: StockSearchResultAdapter
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
-
-        val settings = runBlocking { settingsRepository.userSettings.first() }
-        theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
-
-        binding = ActivityStockSearchBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.skinDecorStockSearch.skin = settings.skin
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.layoutStockSearchRoot) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.updatePadding(top = bars.top, bottom = bars.bottom)
-            insets
-        }
-
-        binding.btnSearchBack.setOnClickListener { finish() }
-        binding.btnRefreshIndices.setOnClickListener { viewModel.refreshDiscovery() }
-
-        resultAdapter = StockSearchResultAdapter(
-            onClick = { candidate ->
-                saveRecentStock(candidate)
-                openStockDetail(candidate.symbol, candidate.name)
-            },
-            onToggleWatchlist = { candidate ->
-                viewModel.toggleWatchlist(candidate)
-            },
-        )
-        binding.rvStockSearchResults.layoutManager = LinearLayoutManager(this)
-        binding.rvStockSearchResults.adapter = resultAdapter
-
-        binding.btnClearSearchQuery.setOnClickListener {
-            binding.etStockSearchQuery.setText("")
-        }
-        binding.btnClearRecentSearches.setOnClickListener {
-            clearRecentStocks()
-            renderRecentStocks()
-        }
-
-        binding.etStockSearchQuery.addTextChangedListener(
-            object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) {
-                    val q = s?.toString().orEmpty()
-                    binding.btnClearSearchQuery.isVisible = q.isNotEmpty()
-                    viewModel.updateQuery(q)
-                }
-            },
-        )
-        binding.etStockSearchQuery.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                hideKeyboard()
-                viewModel.submitImmediateSearch(binding.etStockSearchQuery.text?.toString().orEmpty())
-                true
-            } else {
-                false
-            }
-        }
-
-        renderRecentStocks()
-
-        launchOnStarted {
-            viewModel.uiState.collect { state ->
-                binding.progressStockSearch.isVisible = state.isSearching
-                val hasQuery = state.query.isNotEmpty()
-                binding.scrollSearchDiscovery.isVisible = !hasQuery
-                binding.layoutSearchResultsPanel.isVisible = hasQuery
-
-                resultAdapter.updateWatchedSymbols(state.watchlistSymbols)
-
-                if (hasQuery) {
-                    resultAdapter.submitList(state.results)
-                    binding.tvSearchResultsSummary.text =
-                        getString(DesignR.string.stock_search_results_count, state.results.size)
-                    val showEmpty = !state.isSearching && state.results.isEmpty()
-                    binding.tvStockSearchEmpty.isVisible = showEmpty
-                    binding.rvStockSearchResults.isVisible = !showEmpty
-                    if (showEmpty && state.error != null) {
-                        binding.tvStockSearchEmpty.text = state.error.toFriendlyMessage(this@StockSearchActivity)
-                    } else if (showEmpty) {
-                        binding.tvStockSearchEmpty.setText(DesignR.string.stock_search_empty)
-                    }
-                } else {
-                    renderCoreIndices(state.coreIndices)
-                    renderHotStocks(state.hotStocks, state.watchlistSymbols)
-                }
-            }
-        }
-
-        launchOnStarted {
-            viewModel.watchlistEvents.collect { evt ->
-                val msgRes = if (evt.added) {
-                    DesignR.string.stock_watchlist_toast_added
-                } else {
-                    DesignR.string.stock_watchlist_toast_removed
-                }
-                Toast.makeText(
-                    this@StockSearchActivity,
-                    getString(msgRes, evt.displayName),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        renderRecentStocks()
-    }
-
-    private fun renderCoreIndices(indices: List<StockQuoteDetail>) {
-        binding.containerCoreIndices.removeAllViews()
-        val palette = StockColorPalette.from(this)
-        val displayList = indices.ifEmpty {
-            listOf(
-                placeholderIndex("sh000001", "000001", "上证指数"),
-                placeholderIndex("sz399001", "399001", "深证成指"),
-                placeholderIndex("sz399006", "399006", "创业板指"),
-            )
-        }
-        displayList.forEachIndexed { idx, quote ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setBackgroundResource(DesignR.drawable.bg_glass_card)
-                setPadding(dp(10), dp(11), dp(10), dp(11))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(8)
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    openStockDetail(quote.symbol, quote.name)
-                }
-            }
-            card.addView(
-                TextView(this).apply {
-                    text = quote.name
-                    textSize = 12f
-                    paint.isFakeBoldText = true
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(palette.primaryText)
-                },
-            )
-            val hasValidPrice = quote.price > 0.0
-            val deltaColor = if (hasValidPrice) palette.colorForDelta(quote.changePercent) else palette.secondaryText
-            card.addView(
-                TextView(this).apply {
-                    text = if (hasValidPrice) String.format(Locale.US, "%.2f", quote.price) else "--"
-                    textSize = 15f
-                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setTextColor(deltaColor)
-                    setPadding(0, dp(4), 0, dp(2))
-                },
-            )
-            card.addView(
-                TextView(this).apply {
-                    val sign = if (quote.changePercent > 0.0) "+" else ""
-                    text = if (hasValidPrice) {
-                        "$sign${String.format(Locale.US, "%.2f%%", quote.changePercent)}"
-                    } else {
-                        "--"
-                    }
-                    textSize = 11f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(deltaColor)
-                },
-            )
-            binding.containerCoreIndices.addView(card)
-        }
-    }
-
-    private fun renderHotStocks(
-        stocks: List<StockSearchCandidate>,
-        watchedSymbols: Set<String>,
-    ) {
-        binding.containerHotStocks.removeAllViews()
-        stocks.forEach { item ->
-            val rowBinding = ItemStockSearchResultBinding.inflate(
-                layoutInflater,
-                binding.containerHotStocks,
-                false,
-            )
-            val isWatched = item.symbol.lowercase(Locale.ROOT) in watchedSymbols
-            StockSearchResultAdapter.ViewHolder(
-                binding = rowBinding,
-                onClick = { picked ->
-                    saveRecentStock(picked)
-                    openStockDetail(picked.symbol, picked.name)
-                },
-                onToggleWatchlist = { picked ->
-                    viewModel.toggleWatchlist(picked)
-                },
-            ).bind(item, isWatched = isWatched)
-            binding.containerHotStocks.addView(rowBinding.root)
-        }
-    }
-
-    private fun renderRecentStocks() {
-        val recents = loadRecentStocks()
-        binding.sectionRecentSearches.isVisible = recents.isNotEmpty()
-        binding.containerRecentChips.removeAllViews()
-        if (recents.isEmpty()) return
-
-        var currentRow: LinearLayout? = null
-        recents.forEachIndexed { idx, (symbol, label) ->
-            if (idx % 3 == 0) {
-                currentRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply {
-                        if (idx > 0) topMargin = dp(6)
-                    }
-                }
-                binding.containerRecentChips.addView(currentRow)
-            }
-            val chip = TextView(this).apply {
-                text = label
-                textSize = 12f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                gravity = Gravity.CENTER
-                setBackgroundResource(DesignR.drawable.bg_glass_card)
-                setTextColor(StockColorPalette.from(this@StockSearchActivity).primaryText)
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx % 3 != 0) marginStart = dp(8)
-                }
-                setOnClickListener {
-                    val nameOnly = label.substringBefore(" ").trim()
-                    openStockDetail(symbol, nameOnly)
-                }
-            }
-            currentRow?.addView(chip)
-        }
-        val rem = recents.size % 3
-        if (rem != 0) {
-            repeat(3 - rem) {
-                currentRow?.addView(
-                    View(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, 1, 1f).apply {
-                            marginStart = dp(8)
-                        }
-                    },
-                )
-            }
-        }
-    }
-
-    private fun openStockDetail(symbol: String, name: String) {
-        hideKeyboard()
-        startActivity(StockDetailActivity.createIntent(this, symbol = symbol, initialName = name))
-    }
-
-    private fun saveRecentStock(item: StockSearchCandidate) {
-        val prefs = getSharedPreferences(PREFS_RECENT_STOCKS, Context.MODE_PRIVATE)
-        val entry = "${item.symbol}|${item.name.ifBlank { item.code }} ${item.code}"
-        val existing = prefs.getString(KEY_RECENT_LIST, "").orEmpty()
-            .split(";")
-            .filter { it.isNotBlank() && !it.startsWith("${item.symbol}|") }
-        val merged = (listOf(entry) + existing).take(6)
-        prefs.edit().putString(KEY_RECENT_LIST, merged.joinToString(";")).apply()
-    }
-
-    private fun loadRecentStocks(): List<Pair<String, String>> {
-        val prefs = getSharedPreferences(PREFS_RECENT_STOCKS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_RECENT_LIST, "").orEmpty()
-            .split(";")
-            .mapNotNull { token ->
-                val parts = token.split("|")
-                if (parts.size == 2 && parts[0].isNotBlank()) parts[0] to parts[1] else null
-            }
-    }
-
-    private fun clearRecentStocks() {
-        getSharedPreferences(PREFS_RECENT_STOCKS, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_RECENT_LIST)
-            .apply()
-    }
-
-    private fun placeholderIndex(symbol: String, code: String, name: String) = StockQuoteDetail(
-        symbol = symbol,
-        code = code,
-        name = name,
-        board = StockMarketBoard.INDEX,
-        price = 0.0,
-        prevClose = 0.0,
-        open = 0.0,
-        high = 0.0,
-        low = 0.0,
-        change = 0.0,
-        changePercent = 0.0,
-        volumeHands = 0L,
-        amountYuan = 0.0,
-        turnoverRate = null,
-        amplitude = null,
-        volumeRatio = null,
-        peTtm = null,
-        pb = null,
-        totalMarketCapYi = null,
-        floatMarketCapYi = null,
-        limitUp = null,
-        limitDown = null,
-        isIndex = true,
-    )
-
-    private fun hideKeyboard() {
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        currentFocus?.let { imm?.hideSoftInputFromWindow(it.windowToken, 0) }
-    }
-
-    companion object {
-        private const val PREFS_RECENT_STOCKS = "playhm_recent_stocks"
-        private const val KEY_RECENT_LIST = "recent_entries"
-
-        fun createIntent(context: Context): Intent =
-            Intent(context, StockSearchActivity::class.java)
-    }
-}
-
-// =============================================================================
-// 2. Stock Detail ViewModel & Activity (Quote + Pankou + Intraday/K-Line + Watchlist)
-// =============================================================================
 
 data class StockDetailUiState(
     val symbol: String,
@@ -693,7 +79,7 @@ data class StockDetailUiState(
 @HiltViewModel
 class StockDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val stockMarketRepository: StockMarketRepository,
+    private val repository: MarketRepository,
 ) : ViewModel() {
 
     private val symbol: String = (savedStateHandle.get<String>(StockDetailActivity.EXTRA_SYMBOL) ?: "sh600519")
@@ -715,7 +101,7 @@ class StockDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            stockMarketRepository.observeIsInWatchlist(symbol).collect { watched ->
+            repository.observeIsInWatchlist(symbol).collect { watched ->
                 _uiState.update { it.copy(isInWatchlist = watched) }
             }
         }
@@ -730,7 +116,7 @@ class StockDetailViewModel @Inject constructor(
         val board = quote?.board ?: inferBoardFromSymbol(symbol)
 
         viewModelScope.launch {
-            val added = stockMarketRepository.toggleWatchlist(
+            val added = repository.toggleWatchlist(
                 symbol = symbol,
                 code = code,
                 name = name,
@@ -765,7 +151,7 @@ class StockDetailViewModel @Inject constructor(
     private fun loadQuote() {
         _uiState.update { it.copy(isQuoteLoading = true, quoteError = null) }
         viewModelScope.launch {
-            when (val res = stockMarketRepository.getStockQuote(symbol)) {
+            when (val res = repository.getStockQuote(symbol)) {
                 is AppResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -819,7 +205,7 @@ class StockDetailViewModel @Inject constructor(
                 StockChartPeriod.INTRADAY_5D,
                 -> {
                     val days = if (period == StockChartPeriod.INTRADAY_5D) 5 else 1
-                    when (val res = stockMarketRepository.getIntradaySeries(symbol, days)) {
+                    when (val res = repository.getIntradaySeries(symbol, days)) {
                         is AppResult.Success -> {
                             intradayCache[days] = res.data
                             _uiState.update {
@@ -841,7 +227,7 @@ class StockDetailViewModel @Inject constructor(
                 StockChartPeriod.KLINE_WEEK,
                 StockChartPeriod.KLINE_MONTH,
                 -> {
-                    when (val res = stockMarketRepository.getKlineSeries(symbol, period, count = 120)) {
+                    when (val res = repository.getKlineSeries(symbol, period, count = 120)) {
                         is AppResult.Success -> {
                             klineCache[period] = res.data.bars
                             _uiState.update {
@@ -913,7 +299,7 @@ class StockDetailActivity : AppCompatActivity() {
             viewModel.refreshAll(forceChartReload = true)
         }
         binding.btnStockDetailSearch.setOnClickListener {
-            startActivity(StockSearchActivity.createIntent(this))
+            startActivity(MarketSearchActivity.createIntent(this))
         }
         // Both top-right toolbar button and Pankou card top-right button toggle local DB watchlist
         binding.btnStockDetailWatchlist.setOnClickListener {
@@ -1228,10 +614,10 @@ class StockDetailActivity : AppCompatActivity() {
 
         val isEn = resources.configuration.locales.get(0)?.language == "en"
         val asksTopDown = (5 downTo 1).map { lvl ->
-            quote.askLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.askLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
         val bidsTopDown = (1..5).map { lvl ->
-            quote.bidLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.bidLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
 
         // Render side-by-side 2-column order book: Left = Bid 1..5 (买盘), Right = Ask 1..5 (卖盘)
@@ -1276,7 +662,7 @@ class StockDetailActivity : AppCompatActivity() {
 
     private fun buildOrderBookHalfCell(
         title: String,
-        level: OrderBookLevel,
+        level: StockBookLevel,
         prevClose: Double,
         maxVol: Long,
         barColor: Int,

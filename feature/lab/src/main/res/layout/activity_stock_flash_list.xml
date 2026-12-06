@@ -41,7 +41,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/stock_hub_title"
+                android:text="@string/stock_hub_tab_flash"
                 android:textColor="?attr/palTextPrimary"
                 android:textSize="17.5sp"
                 android:textStyle="bold" />
@@ -86,47 +86,10 @@
                 app:tint="?attr/palTextSecondary" />
         </LinearLayout>
 
-        <!-- Dual-Tab Segmented Bar: [自选股 | A股24小时快讯] (Tap or Swipe Left/Right) -->
-        <LinearLayout
-            android:id="@+id/layoutStockHubTabBar"
-            android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_segmented_track"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="3dp">
-
-            <TextView
-                android:id="@+id/tabStockHubWatchlist"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/stock_hub_tab_watchlist"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tabStockHubFlash"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/stock_hub_tab_flash"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Horizontal Swipeable ViewPager2 Hosting [Page 0: Watchlist, Page 1: 24h Flash] -->
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/vpStockHub"
+        <!-- 快讯内容区（原先是「自选股 | 快讯」双页签 ViewPager2；
+             自选股迁到 :feature:market 后这里只放快讯单页） -->
+        <FrameLayout
+            android:id="@+id/containerStockFlashContent"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />

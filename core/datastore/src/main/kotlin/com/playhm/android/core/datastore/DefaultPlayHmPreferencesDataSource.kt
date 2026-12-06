@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.playhm.android.core.model.AppSkin
 import com.playhm.android.core.model.LanguageMode
+import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.UserSettings
@@ -43,6 +44,7 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
         val LANGUAGE_MODE = stringPreferencesKey("app_language")
         val SKIN = stringPreferencesKey("app_skin")
         val READER_FONT_RATIO = intPreferencesKey("reader_font_ratio")
+        val QUOTE_COLOR_SCHEME = stringPreferencesKey("quote_color_scheme")
         val WAN_AUTH_COOKIE_JAR = stringPreferencesKey("wan_auth_cookie_jar")
     }
 
@@ -64,6 +66,7 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
                 readerFontRatio = ReaderFontRatio.fromRatio(
                     prefs[Keys.READER_FONT_RATIO] ?: ReaderFontRatio.MEDIUM.ratio,
                 ),
+                quoteColorScheme = QuoteColorScheme.fromStorage(prefs[Keys.QUOTE_COLOR_SCHEME]),
             )
         }
         .distinctUntilChanged()
@@ -111,6 +114,12 @@ class DefaultPlayHmPreferencesDataSource @Inject constructor(
     override suspend fun setReaderFontRatio(ratio: ReaderFontRatio) {
         dataStore.edit { prefs ->
             prefs[Keys.READER_FONT_RATIO] = ratio.ratio
+        }
+    }
+
+    override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
+        dataStore.edit { prefs ->
+            prefs[Keys.QUOTE_COLOR_SCHEME] = scheme.storageValue
         }
     }
 }

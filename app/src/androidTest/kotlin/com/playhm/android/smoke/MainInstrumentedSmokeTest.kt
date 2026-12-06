@@ -16,12 +16,12 @@ import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.HistoryRepository
 import com.playhm.android.core.domain.repository.HomeRepository
 import com.playhm.android.core.domain.repository.MineRepository
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.domain.repository.StockFlashRepository
-import com.playhm.android.core.domain.repository.StockMarketRepository
 import com.playhm.android.core.domain.repository.SystemRepository
 import com.playhm.android.core.model.MainTab
 import com.playhm.android.core.reader.ArticleReaderExtractor
@@ -31,12 +31,12 @@ import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.FakeHistoryRepository
 import com.playhm.android.core.testing.FakeHomeRepository
 import com.playhm.android.core.testing.FakeMineRepository
+import com.playhm.android.core.testing.FakeMarketRepository
 import com.playhm.android.core.testing.FakeNetTestRepository
 import com.playhm.android.core.testing.FakeOfficialRepository
 import com.playhm.android.core.testing.FakeProjectRepository
 import com.playhm.android.core.testing.FakeSettingsRepository
 import com.playhm.android.core.testing.FakeStockFlashRepository
-import com.playhm.android.core.testing.FakeStockMarketRepository
 import com.playhm.android.core.testing.FakeSystemRepository
 import com.playhm.android.feature.lab.LabActivity
 import dagger.Module
@@ -66,7 +66,7 @@ object InstrumentedSmokeTestModule {
     @Provides @Singleton fun provideSettingsRepository(): SettingsRepository = FakeSettingsRepository()
     @Provides @Singleton fun provideNetTestRepository(): NetTestRepository = FakeNetTestRepository()
     @Provides @Singleton fun provideStockFlashRepository(): StockFlashRepository = FakeStockFlashRepository()
-    @Provides @Singleton fun provideStockMarketRepository(): StockMarketRepository = FakeStockMarketRepository()
+    @Provides @Singleton fun provideMarketRepository(): MarketRepository = FakeMarketRepository()
     @Provides @Singleton fun provideReaderExtractor(): ArticleReaderExtractor =
         object : ArticleReaderExtractor {
             override suspend fun extractArticle(

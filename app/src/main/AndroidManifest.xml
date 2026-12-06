@@ -32,6 +32,39 @@
             android:exported="false"
             android:theme="@style/Theme.PlayHM" />
 
+        <!-- 行情（一期 P0–P3）：Feature 模块没有独立 manifest，统一在这里注册 -->
+        <activity
+            android:name="com.playhm.android.feature.market.hub.MarketHubActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <activity
+            android:name="com.playhm.android.feature.market.board.MarketBoardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <activity
+            android:name="com.playhm.android.feature.market.detail.StockQuoteDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <!-- 个股详情（原有的完整页：盘口五档 / 分时 / K 线交互 / 自选股） -->
+        <activity
+            android:name="com.playhm.android.feature.market.detail.StockDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <activity
+            android:name="com.playhm.android.feature.market.watchlist.MarketWatchlistActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM" />
+
+        <activity
+            android:name="com.playhm.android.feature.market.search.MarketSearchActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlayHM"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name="com.playhm.android.feature.auth.AuthActivity"
             android:exported="false"
@@ -58,17 +91,6 @@
 
         <activity
             android:name="com.playhm.android.feature.lab.StockFlashDetailActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PlayHM" />
-
-        <activity
-            android:name="com.playhm.android.feature.lab.StockSearchActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PlayHM"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name="com.playhm.android.feature.lab.StockDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.PlayHM" />
 
