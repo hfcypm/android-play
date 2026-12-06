@@ -605,32 +605,40 @@ class PlayHmAppSmokeTest {
 
 
     /**
-     * 带位置参数的字符串资源，**必须**给够参数。
+     * 带位置参数的字符串资源，**必须**给够实参。
      *
      * `getString(id, a)` 配一个 `%1$d ... %2$d` 的格式串会抛
      * `MissingFormatArgumentException`。这类 bug 极其阴险：
-     * 它藏在 `totalCount > 0` 之类的条件分支里，空列表永远不执行、
-     * 一有数据立刻崩 —— 表现为「空自选正常、加股票后必崩」。
+     * 它藏在 `totalCount > 0` 之类的条件分支里 —— 空列表永远不执行、
+     * 一有数据立刻崩，表现为「空自选正常、加股票后必崩」。
      *
-     * 这条用例把三个语言里**所有**带位置占位符的字符串都拉出来，
-     * 逐个用「刚好够的参数个数」去格式化；少给一个就会在这里炸。
+     * 这里遍历**应用合并后**的资源表（`com.playhm.android.R` 已包含各库模块的
+     * 字符串；库模块自己的 `R` 在 JVM 单测里 id 不可解析，不能用），
+     * 对每条带位置占位符的字符串按声明的最大序号补齐实参后格式化。
      */
     @Test
     fun `smoke 13 - every positional format string accepts its declared arg count`() {
-        val resources = RuntimeEnvironment.getApplication().resources
-        val rClass = com.playhm.android.core.designsystem.R.string::class.java
+        val activity = org.robolectric.Robolectric.buildActivity(
+            com.playhm.android.MainActivity::class.java,
+        ).setup().get()
+        val resources = activity.resources
 
-        // 只挑带位置占位符的（%1$s / %2$d ...），普通字符串不参与。
         val positional = Regex("""%(\d+)\$[a-zA-Z]""")
-
-        var checked = 0
         val failures = mutableListOf<String>()
+        var checked = 0
+
         step("逐条校验带位置占位符的字符串资源") {
-            rClass.declaredFields.forEach { field ->
+            // 用应用 R.string 的字段名，去合并资源表里按名字取 id
+            R.string::class.java.declaredFields.forEach { field ->
                 if (field.type != Int::class.javaPrimitiveType) return@forEach
-                val id = field.getInt(null)
+                if (!field.name.all { it.isLetterOrDigit() || it == '_' }) return@forEach
+                val resId = resources.getIdentifier(
+                    field.name, "string", "com.playhm.android",
+                )
+                // 取不到 id 就跳过（R 里可能有非资源字段）
+                if (resId == 0) return@forEach
                 val raw = try {
-                    resources.getString(id)
+                    resources.getString(resId)
                 } catch (_: Exception) {
                     return@forEach
                 }
@@ -640,21 +648,19 @@ class PlayHmAppSmokeTest {
                 if (idxs.isEmpty()) return@forEach
 
                 val needed = idxs.max()
-                // 每个占位符都喂一个实参，个数 = 声明的最大序号。
-                // 只关心「参数够不够」，具体值无所谓。
                 val args = Array<Any>(needed) { 1 }
                 try {
-                    // 固定 Locale.ROOT：这条用例校验的是占位符个数，不是本地化，
+                    // 固定 Locale.ROOT：这里校验的是占位符个数而非本地化，
                     // 用默认 Locale 会触发 lint 的 DefaultLocale 检查。
                     String.format(java.util.Locale.ROOT, raw, *args)
                 } catch (t: Throwable) {
-                    // 先收集、最后统一断言：否则第一个失败就中止，
-                    // 看不到还有哪几条同样有问题。
                     failures += "${field.name}（需 $needed 个）：$raw → ${t.message}"
                 }
                 checked++
             }
         }
+
+        // checked 必须 > 0，否则说明反射根本没取到资源（测试形同虚设）
         assertThat(checked).isGreaterThan(0)
         assertThat(failures).isEmpty()
     }
