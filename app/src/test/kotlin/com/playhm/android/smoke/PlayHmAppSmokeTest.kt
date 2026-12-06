@@ -640,10 +640,13 @@ class PlayHmAppSmokeTest {
                 if (idxs.isEmpty()) return@forEach
 
                 val needed = idxs.max()
-                // 每个占位符都喂一个 int，个数 = 声明的最大序号
-                val args = Array(needed) { 1 as Any }
+                // 每个占位符都喂一个实参，个数 = 声明的最大序号。
+                // 只关心「参数够不够」，具体值无所谓。
+                val args = Array<Any>(needed) { 1 }
                 try {
-                    String.format(java.util.Locale.getDefault(), raw, *args)
+                    // 固定 Locale.ROOT：这条用例校验的是占位符个数，不是本地化，
+                    // 用默认 Locale 会触发 lint 的 DefaultLocale 检查。
+                    String.format(java.util.Locale.ROOT, raw, *args)
                 } catch (t: Throwable) {
                     // 先收集、最后统一断言：否则第一个失败就中止，
                     // 看不到还有哪几条同样有问题。
