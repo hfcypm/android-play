@@ -602,4 +602,63 @@ class PlayHmAppSmokeTest {
         }
     }
 
+
+    /**
+     * 自选列表**有数据**时的渲染路径。
+     *
+     * 空列表不 inflate item 布局，所以「空列表正常、一加股票就崩」这类问题
+     * 只有把数据真正喂进 Adapter 才暴露得出来。
+     */
+    @Test
+    fun `smoke 12 - watchlist row layout inflates and binds a real item`() {
+        val activity = org.robolectric.Robolectric.buildActivity(
+            com.playhm.android.MainActivity::class.java,
+        ).setup().get()
+
+        val item = WatchlistStockItem(
+            symbol = "sh600519",
+            code = "600519",
+            name = "贵州茅台",
+            board = StockMarketBoard.SH_MAIN,
+            price = 1528.0,
+            change = 33.0,
+            changePercent = 2.21,
+            addedAt = 1L,
+        )
+
+        step("inflate item_market_watchlist_row") {
+            val binding = com.playhm.android.feature.market.databinding
+                .ItemMarketWatchlistRowBinding.inflate(activity.layoutInflater)
+            assertThat(binding.root).isNotNull()
+            assertThat(binding.tvWlName).isNotNull()
+        }
+
+        step("Adapter 提交数据并绑定到 RecyclerView") {
+            val adapter = com.playhm.android.feature.market.watchlist.MarketWatchlistAdapter(
+                onClick = {},
+                onRemove = {},
+            )
+            adapter.palette = com.playhm.android.core.ui.view.market.QuoteColors
+                .from(activity, com.playhm.android.core.model.QuoteColorScheme.RED_UP)
+            adapter.submitList(listOf(item))
+
+            val rv = androidx.recyclerview.widget.RecyclerView(activity).apply {
+                layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
+                this.adapter = adapter
+            }
+            activity.setContentView(rv)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            // 强制测量 + 布局，逼 RecyclerView 真正创建并绑定 ViewHolder
+            rv.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+            )
+            rv.layout(0, 0, 1080, 1920)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            assertThat(rv.childCount).isGreaterThan(0)
+            assertThat(adapter.itemCount).isEqualTo(1)
+        }
+    }
+
 }
