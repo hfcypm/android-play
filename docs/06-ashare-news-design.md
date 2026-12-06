@@ -496,6 +496,8 @@ data class EmNewsDto(
     val showTime: String = "",                 // "2026-12-06 16:38:27"
     val url: String? = null,
     val uniqueUrl: String? = null,
+    // 现有 LooseStringSerializer 只处理标量；list 型字段建议照它的写法再补一个
+    // LooseStringListSerializer（JsonNull / 非数组 → emptyList()），或直接声明为 JsonElement 手动判空
     @Serializable(with = LooseStringListSerializer::class)
     val image: List<String> = emptyList(),     // 上游可能给 null / [] / ["url"]
 )
