@@ -1,5 +1,6 @@
 package com.playhm.android.core.domain.usecase
 
+import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.common.url.UrlPolicy
 import com.playhm.android.core.domain.repository.AuthRepository
