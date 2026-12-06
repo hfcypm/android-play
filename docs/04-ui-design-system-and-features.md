@@ -92,7 +92,10 @@
 5. **我 (`:feature:mine`)**：集个人资料、积分趋势/明细/排行榜（互斥折叠面板，默认预览前 5 条支持展开与继续加载更多）、阅读活跃统计、收藏夹（支持按标题/作者/分类实时过滤搜索，取消收藏自动处理 `originId = -1` 兜底）、我的分享（校验非空标题与合法 `http/https` 链接）、本地浏览历史（自动去重上限 100 条）、7 套节日皮肤、中英双语与深浅色切换于一体。**零黑屏原地语言切换与丝滑外观过渡**：`MainActivity` 声明 `android:configChanges="locale|layoutDirection"` 并实现 `applyLanguageInPlace`，在切换中文/英文/跟随系统时**绝不销毁重建 Activity 与底层 `Window` / `Surface`**（从物理渲染层彻底根除窗口重建带来的黑屏闪烁），在存活窗口内直接热刷新顶栏、底部胶囊栏及 Fragment 视图（同时保留 `ViewModel` 数据与滚动位置）并配合 `180ms` 帧淡出遮罩；深浅色与节日皮肤切换则先确保 DataStore 落盘，再通过 `performSmoothAppearanceChange` 帧快照渐变遮罩与无闪窗口样式平滑过渡。
 6. **认证 (`:feature:auth`)**：单页支持登录/注册模式切换，内置用户名 `>= 3` 位、密码 `>= 6` 位及二次密码一致性校验，若进入时检测到已登录自动提示并关闭。
 7. **阅读器 (`:feature:reader`)**：支持原生 AST 阅读模式与 WebView 模式一键互切，支持 `90% / 100% / 120%` 三档字号持久化调节（同时作用于原生排版 `textSize` 与 WebView `settings.textZoom`）。
-8. **实验室与 A股24小时快讯 (`:feature:lab`)**：除内置 9 款交互微应用（`BigDecimal` 高精度计算器、`px / vp / fp / lpx` 像素换算器等）外，置顶集成了 **「A股24小时快讯」**：点击卡片跳转至 `StockFlashListActivity`（底层通过 `StockFlashNetworkDataSource` 实现新浪财经 7×24 A股频道主源 + 东方财富 7×24 快讯备源自动容灾，严格每页加载 `30` 条，支持下拉刷新与无限上拉加载），点击任意快讯卡片进入原生 `StockFlashDetailActivity` 展示完整标题、时间标签、板块标签与详细电报正文（支持一键复制与查看原文）。
+8. **实验室、A股24小时快讯与A股实时行情系统 (`:feature:lab`)**：除内置 9 款交互微应用（`BigDecimal` 高精度计算器、`px / vp / fp / lpx` 像素换算器等）外，置顶集成了完整的 **A股快讯 + 搜索看盘套件**：
+   - **双右上角快捷搜股入口**：实验室首页「A股24小时快讯」卡片右上方与 `StockFlashListActivity` 顶栏右上方均配备 **「搜A股」** 快捷胶囊入口，一键进入 `StockSearchActivity`；
+   - **A股实时搜索 (`StockSearchActivity`)**：支持按 6 位代码、中文名称或拼音首字母防抖联想搜索沪深北 A 股、指数与场内 ETF（腾讯 `smartbox` 主源 + 东方财富 `suggest` 备源自动容灾，并批量附带实时红涨绿跌现价与涨跌幅胶囊），默认页内置三大核心指数实时看板、最近搜索足迹与热门 A 股直达；
+   - **个股行情详情 (`StockDetailActivity` + `StockInteractiveChartView`)**：集实时大字报价与日内高低区间条、15 项盘口核心指标网格（今开/昨收/最高/最低/成交量/成交额/换手率/振幅/量比/PE-TTM/PB/总市值/流通值/涨跌停价）、五档买卖盘口深度条（委买/委卖占比对比 + 买一~买五/卖一~卖五挂单量），以及纯原生高性能 `Canvas` 图表（支持 **`分时` / `5日` / `日K` / `周K` / `月K`** 前复权无缝切换、VWAP 均价黄线、MA5/MA10/MA20 三色均线、红绿成交量副图及按住滑动十字光标逐点检视）于一体。
 
 ---
 

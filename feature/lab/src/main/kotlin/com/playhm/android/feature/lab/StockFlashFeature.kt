@@ -285,6 +285,9 @@ class StockFlashListActivity : AppCompatActivity() {
         }
 
         binding.btnFlashBack.setOnClickListener { finish() }
+        binding.btnFlashStockSearch.setOnClickListener {
+            startActivity(StockSearchActivity.createIntent(this))
+        }
         binding.btnFlashRefresh.setOnClickListener { viewModel.refresh() }
 
         val stateController = PageStateController(binding.stateStockFlash)

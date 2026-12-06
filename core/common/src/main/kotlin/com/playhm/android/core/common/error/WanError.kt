@@ -34,7 +34,7 @@ enum class WanErrorKind(val wireName: String) {
 
 class WanError(
     val kind: WanErrorKind,
-    val code: Int,
+    val code: Int = -1,
     override val message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause) {

@@ -13,7 +13,12 @@ import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
 import com.playhm.android.core.model.ReaderFontRatio
+import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockFlashPage
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
+import com.playhm.android.core.model.StockQuoteDetail
+import com.playhm.android.core.model.StockSearchCandidate
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.User
@@ -135,5 +140,37 @@ interface StockFlashRepository {
         cursor: String = "",
         pageSize: Int = StockFlashPage.PAGE_SIZE,
     ): AppResult<StockFlashPage>
+}
+
+interface StockMarketRepository {
+    /**
+     * Searches A-Share equities, indices, and ETFs by 6-digit code, Chinese name, or pinyin initials,
+     * enriched with live price and change percentage.
+     */
+    suspend fun searchStocks(keyword: String): AppResult<List<StockSearchCandidate>>
+
+    /**
+     * Fetches batch live quote snapshots for symbols (e.g. `sh000001`, `sz399001`, `sz399006`).
+     */
+    suspend fun getBatchQuotes(symbols: List<String>): AppResult<List<StockQuoteDetail>>
+
+    /**
+     * Fetches full real-time quote + 5-level bid/ask order book for a single stock/index.
+     */
+    suspend fun getStockQuote(symbol: String): AppResult<StockQuoteDetail>
+
+    /**
+     * Fetches 1-day (`days = 1`) or 5-day (`days = 5`) intraday minute series with VWAP average price.
+     */
+    suspend fun getIntradaySeries(symbol: String, days: Int = 1): AppResult<StockIntradaySeries>
+
+    /**
+     * Fetches forward-adjusted (`qfq`) K-line candle bars (`day`, `week`, or `month`) with MA5/10/20.
+     */
+    suspend fun getKlineSeries(
+        symbol: String,
+        period: StockChartPeriod = StockChartPeriod.KLINE_DAY,
+        count: Int = 120,
+    ): AppResult<StockKlineSeries>
 }
 
