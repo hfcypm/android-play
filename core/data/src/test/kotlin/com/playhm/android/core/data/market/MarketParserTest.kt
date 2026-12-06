@@ -52,7 +52,9 @@ class MarketParserTest {
     @Test
     fun `asBool accepts 1 and true`() {
         val json = kotlinx.serialization.json.Json
+        // 必须显式转型：parseToJsonElement 返回 JsonElement，只有 JsonObject 有 get 运算符
         val element = json.parseToJsonElement("""{"a":1,"b":"1","c":true,"d":0,"e":"0"}""")
+            as kotlinx.serialization.json.JsonObject
         assertThat(element["a"].asBool()).isTrue()
         assertThat(element["b"].asBool()).isTrue()
         assertThat(element["c"].asBool()).isTrue()
