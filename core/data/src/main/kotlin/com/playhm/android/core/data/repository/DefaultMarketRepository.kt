@@ -170,8 +170,11 @@ class DefaultMarketRepository @Inject constructor(
 
     override suspend fun getTicks(secId: String, limit: Int): AppResult<List<Tick>> {
         val code = secId.substringAfter('.')
-        return route(MarketCapability.TICKS, primary = { eastMoney.ticks(secId, limit) }) {
-            tencent.ticks(code, limit)
+        // 逐笔无缓存层，route 返回裸 List<Tick>（失败 throw）→ 自己包 AppResult
+        return runWanCatching {
+            route(MarketCapability.TICKS, primary = { eastMoney.ticks(secId, limit) }) {
+                tencent.ticks(code, limit)
+            }
         }
     }
 
@@ -185,8 +188,12 @@ class DefaultMarketRepository @Inject constructor(
             forceRefresh = forceRefresh,
             serializer = MinuteSeries.serializer(),
             networkFetch = {
-                // 腾讯分时不认板块代码（90.BKxxxx）→ 板块只走东财
-                val fallback = if (isBoardSecId(secId)) null else {
+                // 腾讯分时不认板块代码（90.BKxxxx）→ 板块只走东财。
+                // 必须显式标注 suspend 函数类型：else 后面是「带花括号的代码块」，
+                // 裸 lambda 拿不到预期类型，会被推断成非 suspend 的 () -> X。
+                val fallback: (suspend () -> MinuteSeries)? = if (isBoardSecId(secId)) {
+                    null
+                } else {
                     { tencent.minute(secId.substringAfter('.')) }
                 }
                 route(MarketCapability.MINUTE, primary = { eastMoney.minuteSeries(secId, days) }, fallback = fallback)
@@ -210,7 +217,8 @@ class DefaultMarketRepository @Inject constructor(
             networkFetch = {
                 // 腾讯 fqkline 对北交所（8x / 92x / 4x）不覆盖 → 这类标的只能走东财
                 val code = secId.substringAfter('.')
-                val fallback = if (TencentSource.supports(code)) {
+                // 同 MINUTE：显式 suspend 函数类型，否则 lambda 推断成非 suspend
+                val fallback: (suspend () -> CandleSeries)? = if (TencentSource.supports(code)) {
                     { tencent.candles(code, period, adjust, limit) }
                 } else {
                     null

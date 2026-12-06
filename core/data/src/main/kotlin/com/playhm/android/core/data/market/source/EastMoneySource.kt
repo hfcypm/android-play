@@ -408,6 +408,53 @@ class EastMoneySource @Inject constructor(
     // ⑥ 两融 / 龙虎榜 / 大宗（datacenter-web）
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * 个股所属板块（行业 / 概念 / 地域）。
+     *
+     * 东财没有「给一个 secid 返回其所有板块」的 push2 接口，走 datacenter 的
+     * `RPT_F10_CORETHEME_BOARDTYPE`（F10 核心题材-所属板块）。返回体与两融一样是
+     * datacenter 信封，`result.data` 里每行含 `BOARD_NAME` / `BOARD_CODE` / `BOARD_TYPE`。
+     *
+     * 这是**辅助信息**：接口失败时上层应静默降级（chips 不显示），不影响详情页主流程。
+     */
+    suspend fun stockSectors(secId: String): List<SectorRow> {
+        val code = secId.substringAfter('.')
+        val filter = java.net.URLEncoder.encode("(SECUCODE=\"$code.${exchangeSuffixOf(code)}\")", "UTF-8")
+        val path = "/api/data/v1/get?reportName=RPT_F10_CORETHEME_BOARDTYPE&columns=ALL&source=WEB" +
+            "&client=WEB&filter=$filter&pageNumber=1&pageSize=50"
+        val root = getJsonObject(HOST_DATACENTER, path, referer = REFERER_DATACENTER)
+        val result = root["result"] as? JsonObject ?: return emptyList()
+        val list = result["data"] as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+        return list.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val boardCode = obj.text("BOARD_CODE")
+            val boardName = obj.text("BOARD_NAME")
+            if (boardCode.isBlank() || boardName.isBlank()) return@mapNotNull null
+            SectorRow(
+                // F10 板块码是 BKxxxx，push2 里统一是 90.BKxxxx
+                secId = "90.$boardCode",
+                code = boardCode,
+                name = boardName,
+                changePct = null,
+                amountYuan = null,
+                upCount = null,
+                downCount = null,
+                leaderName = null,
+                leaderChangePct = null,
+                fundFlowYuan = null,
+                turnoverPct = null,
+            )
+        }
+    }
+
+    /** secid 的交易所后缀（datacenter 的 SECUCODE 需要 `600519.SH` 这种形式）。 */
+    private fun exchangeSuffixOf(code: String): String = when {
+        code.startsWith("6") -> "SH"
+        code.startsWith("0") || code.startsWith("3") -> "SZ"
+        code.startsWith("8") || code.startsWith("4") || code.startsWith("92") -> "BJ"
+        else -> "SH"
+    }
+
     suspend fun marginSeries(code: String, days: Int = 60): MarginSeries {
         val filter = java.net.URLEncoder.encode("(SCODE=\"$code\")", "UTF-8")
         val path = "/api/data/v1/get?reportName=RPTA_WEB_RZRQ_GGMX&columns=ALL&source=WEB" +
