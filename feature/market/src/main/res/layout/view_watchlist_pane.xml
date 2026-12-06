@@ -18,12 +18,19 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- 计数副标题 -->
+        <!--
+          计数副标题：「共 N 只 · 已加载 M 只 · 每页 30 条」在 360dp 屏上正好一行，
+          但系统字体放大后会换行，把列表往下挤、看起来像「显示不全」。
+          这里强制单行 + 尾部省略，宁可少显示几个字，也不让它占掉两行高度。
+        -->
         <TextView
             android:id="@+id/tvWatchlistSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:paddingHorizontal="16dp"
+            android:paddingTop="2dp"
             android:paddingBottom="6dp"
             android:textColor="?attr/palTextTertiary"
             android:textSize="12sp" />

@@ -3,6 +3,7 @@ package com.playhm.android.smoke
 import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -580,6 +581,48 @@ class PlayHmAppSmokeTest {
                 assertThat(tabBar).isNotNull()
                 assertThat(tabBar.childCount).isEqualTo(2)
 
+                // 页签文字必须完整可见 —— 之前用 wrap_content，动画把字号推到 21sp
+                // 后父布局不重新测量，文字被截成「行…」「自…」。
+                // 现在两个页签都是 0dp+weight，宽度来自容器、与字号无关。
+                step("页签文字不截断") {
+                    // 模拟一个 360dp 宽的窄屏（Robolectric 默认 density=1 → 360px）
+                    val widthPx = 360
+                    tabBar.measure(
+                        View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    )
+                    tabBar.layout(0, 0, widthPx, tabBar.measuredHeight)
+
+                    repeat(tabBar.childCount) { i ->
+                        val column = tabBar.getChildAt(i) as android.view.ViewGroup
+                        val tv = column.getChildAt(0) as TextView
+                        val label = tv.text.toString()
+
+                        // 页签列必须是 wrap_content（宽度跟随文字），
+                        // 一旦被人改回 0dp+weight，这里立刻失败
+                        val lp = tv.layoutParams as LinearLayout.LayoutParams
+                        assertThat(lp.width)
+                            .describedAs("页签「$label」宽度是 ${lp.width}，应为 WRAP_CONTENT")
+                            .isEqualTo(LinearLayout.LayoutParams.WRAP_CONTENT)
+
+                        // 槽位宽度必须装得下最宽的字号（选中态）+ 粗体余量
+                        val widest = tv.paint.measureText(label) * 1.12f
+                        assertThat(tv.width.toFloat())
+                            .describedAs(
+                                "页签「$label」槽位 ${tv.width}px 装不下最宽 ${widest.toInt()}px",
+                            )
+                            .isGreaterThanOrEqualTo(widest)
+
+                        // 且没有被省略号截断
+                        val line = tv.layout?.let { if (it.lineCount > 0) it.lineCount - 1 else -1 } ?: -1
+                        if (line >= 0) {
+                            assertThat(tv.layout.getEllipsisCount(line))
+                                .describedAs("页签「$label」被截断成「$label」")
+                                .isEqualTo(0)
+                        }
+                    }
+                }
+
                 val marketPane = activity.findViewById<View>(
                     com.playhm.android.feature.market.R.id.swipeMarketHub,
                 )
@@ -738,6 +781,22 @@ class PlayHmAppSmokeTest {
 
             assertThat(rv.childCount).isGreaterThan(0)
             assertThat(adapter.itemCount).isEqualTo(1)
+
+            // 价格 / 涨跌幅列不能被名称挤没 —— 之前右侧是纯 wrap_content，
+            // 长名称会把价格压到几个 dp，看起来就是「显示不全」。
+            val row = rv.getChildAt(0)
+            val price = row.findViewById<TextView>(
+                com.playhm.android.feature.market.R.id.tvWlPrice,
+            )
+            val change = row.findViewById<TextView>(
+                com.playhm.android.feature.market.R.id.tvWlChange,
+            )
+            assertThat(price.width).describedAs("最新价列被挤没了").isGreaterThan(0)
+            assertThat(change.width).describedAs("涨跌幅列被挤没了").isGreaterThan(0)
+            assertThat(price.text.toString()).isNotEmpty()
+            assertThat(change.text.toString()).isNotEmpty()
+            assertThat(price.visibility).isEqualTo(View.VISIBLE)
+            assertThat(change.visibility).isEqualTo(View.VISIBLE)
         }
     }
 

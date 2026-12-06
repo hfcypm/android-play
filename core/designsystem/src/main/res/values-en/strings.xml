@@ -377,8 +377,8 @@
     <string name="skin_duanwu_desc">Bamboo &amp; zongzi</string>
 
     <!-- Market / A-share quotes -->
-    <string name="market_hub_tab_market">Market</string>
-    <string name="market_hub_tab_watchlist">Watchlist</string>
+    <string name="market_hub_tab_market">Mkt</string>
+    <string name="market_hub_tab_watchlist">Watch</string>
     <string name="market_hub_title">A-share Market</string>
     <string name="market_hub_subtitle">Shanghai · Shenzhen · Beijing · Sectors · ChiNext · STAR · BSE</string>
     <string name="market_lab_entry_title">A-share Market</string>
