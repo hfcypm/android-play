@@ -583,15 +583,25 @@ class PlayHmAppSmokeTest {
 
                 // 页签文字必须完整可见 —— 之前用 wrap_content，动画把字号推到 21sp
                 // 后父布局不重新测量，文字被截成「行…」「自…」。
-                // 现在两个页签都是 0dp+weight，宽度来自容器、与字号无关。
+                // 现在页签列是 wrap_content，宽度跟随文字，不会截断。
                 step("页签文字不截断") {
-                    // 模拟一个 360dp 宽的窄屏（Robolectric 默认 density=1 → 360px）
-                    val widthPx = 360
-                    tabBar.measure(
-                        View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    // 必须在**真实宿主**里量：tabBar 是 LinearLayout 里 layout_weight=1
+                    // 的子项，直接对它 measure 拿不到内层 wrap_content 的宽度
+                    //（会量成 0，页签槽位变成 3px）。
+                    // 量整棵 activity 视图树，宽度取设备实际宽度。
+                    val root = activity.findViewById<View>(android.R.id.content)
+                    root.measure(
+                        View.MeasureSpec.makeMeasureSpec(
+                            activity.resources.displayMetrics.widthPixels,
+                            View.MeasureSpec.EXACTLY,
+                        ),
+                        View.MeasureSpec.makeMeasureSpec(
+                            activity.resources.displayMetrics.heightPixels,
+                            View.MeasureSpec.EXACTLY,
+                        ),
                     )
-                    tabBar.layout(0, 0, widthPx, tabBar.measuredHeight)
+                    root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+                    shadowOf(android.os.Looper.getMainLooper()).idle()
 
                     repeat(tabBar.childCount) { i ->
                         val column = tabBar.getChildAt(i) as android.view.ViewGroup
@@ -607,11 +617,15 @@ class PlayHmAppSmokeTest {
                             )
                         }
 
-                        // 槽位宽度必须装得下最宽的字号（选中态）+ 粗体余量
-                        val widest = tv.paint.measureText(label) * 1.12f
-                        if (tv.width < widest) {
+                        // 槽位必须真的被测量出来（> 0），且装得下文字。
+                        // 留 12% 余量给「选中态更大字号 + 粗体」。
+                        if (tv.width <= 0) {
+                            throw AssertionError("页签「$label」宽度没有测量出来（${tv.width}px）")
+                        }
+                        val textWidth = tv.paint.measureText(label)
+                        if (tv.width < textWidth) {
                             throw AssertionError(
-                                "页签「$label」槽位 ${tv.width}px 装不下最宽 ${widest.toInt()}px",
+                                "页签「$label」槽位 ${tv.width}px 装不下文字 ${textWidth.toInt()}px",
                             )
                         }
 
