@@ -43,7 +43,9 @@ object TradingCalendar {
         if (isWeekend(dt.toLocalDate())) return false
         val t = dt.toLocalTime()
         val morning = !t.isBefore(MARKET_OPEN) && t.isBefore(MORNING_CLOSE)
-        val afternoon = !t.isAfter(AFTERNOON_OPEN) && t.isBefore(MARKET_CLOSE)
+        // 必须是 isBefore 的否定（t >= 13:00）；之前误写成 !isAfter（t <= 13:00），
+        // 导致整个下午（13:00–15:00）都被判成非交易时段 —— 盘中轮询与短 TTL 全部失效。
+        val afternoon = !t.isBefore(AFTERNOON_OPEN) && t.isBefore(MARKET_CLOSE)
         return morning || afternoon
     }
 

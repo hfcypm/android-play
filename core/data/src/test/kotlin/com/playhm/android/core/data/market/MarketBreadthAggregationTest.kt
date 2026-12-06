@@ -62,7 +62,10 @@ class MarketBreadthAggregationTest {
         val bse = DefaultMarketRepository.aggregateBreadth(rows, limitPct = 30)
         assertEquals(41, chiNext.buckets.size)
         assertEquals(61, bse.buckets.size)
+        // 20% 模块里只有 300750 是涨停；830799 涨 30% 在创业板不可能出现，
+        // 不能因为「超过 20」就算涨停（否则与 20 档的柱子数对不上）
         assertEquals(1, chiNext.limitUpCount)
+        // 30% 模块里只有 830799 落在 30 档；300750 的 20% 不是北交所的涨停线
         assertEquals(1, bse.limitUpCount)
     }
 

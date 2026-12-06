@@ -453,8 +453,15 @@ class DefaultMarketRepository @Inject constructor(
             val up = priced.count { (it.changePct ?: 0.0) > 0.0 }
             val down = priced.count { (it.changePct ?: 0.0) < 0.0 }
             val flat = priced.size - up - down
-            val limitUpCount = priced.count { (it.changePct ?: 0.0) >= limitPct - 0.5 }
-            val limitDownCount = priced.count { (it.changePct ?: 0.0) <= -limitPct + 0.5 }
+            // 涨停/跌停只认「落在 ±limitPct 这一档」的票。
+            //
+            // 不能用 `>= limitPct - 0.5` 这种不等式：在 20% 涨停的模块里，
+            // 一只涨 30% 的票（理论上不会出现，但脏数据/新股上市首日会有）
+            // 会被算成涨停，与画在 20 档的柱子对不上，UI 上就是
+            // 「涨停家数 2，但 20 档只有 1 根柱」。
+            // 复用 bucketOf 的最近整数桶判定，自带 9.98% → 10 的容差。
+            val limitUpCount = priced.count { bucketOf(it.changePct ?: 0.0) == limitPct }
+            val limitDownCount = priced.count { bucketOf(it.changePct ?: 0.0) == -limitPct }
             return MarketBreadth(
                 buckets = buckets,
                 upCount = up,
