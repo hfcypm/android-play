@@ -1,10 +1,10 @@
 package com.playhm.android.core.data.repository
 
+import com.playhm.android.core.common.clock.Clock
 import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
-import com.playhm.android.core.common.result.runWanCatching
-import com.playhm.android.core.common.clock.Clock
 import com.playhm.android.core.common.result.map
+import com.playhm.android.core.common.result.runWanCatching
 import com.playhm.android.core.data.cache.PublicCacheCoordinator
 import com.playhm.android.core.data.market.MarketCapability
 import com.playhm.android.core.data.market.MarketSourceRouter
@@ -13,9 +13,18 @@ import com.playhm.android.core.data.market.source.TencentSource
 import com.playhm.android.core.database.dao.WatchlistStockDao
 import com.playhm.android.core.database.entity.WatchlistStockEntity
 import com.playhm.android.core.domain.repository.MarketRepository
+import com.playhm.android.core.model.StockChartPeriod
+import com.playhm.android.core.model.StockIntradaySeries
+import com.playhm.android.core.model.StockKlineSeries
+import com.playhm.android.core.model.StockMarketBoard
+import com.playhm.android.core.model.StockQuoteDetail
+import com.playhm.android.core.model.StockSearchCandidate
+import com.playhm.android.core.model.WatchlistStockItem
+import com.playhm.android.core.model.WatchlistStockPage
 import com.playhm.android.core.model.market.Adjust
 import com.playhm.android.core.model.market.BillboardEntry
 import com.playhm.android.core.model.market.BlockTradeEntry
+import com.playhm.android.core.model.market.BoardSegment
 import com.playhm.android.core.model.market.BreadthBucket
 import com.playhm.android.core.model.market.CandleSeries
 import com.playhm.android.core.model.market.FundFlow
@@ -28,23 +37,15 @@ import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.model.market.MarketModule
 import com.playhm.android.core.model.market.MarketSort
 import com.playhm.android.core.model.market.MinuteSeries
-import com.playhm.android.core.model.market.StreakLadder
 import com.playhm.android.core.model.market.OrderBook
 import com.playhm.android.core.model.market.QuotePage
 import com.playhm.android.core.model.market.QuoteRow
 import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.SectorKind
 import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.StreakLadder
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TradingCalendar
-import com.playhm.android.core.model.StockChartPeriod
-import com.playhm.android.core.model.StockIntradaySeries
-import com.playhm.android.core.model.StockKlineSeries
-import com.playhm.android.core.model.StockMarketBoard
-import com.playhm.android.core.model.StockQuoteDetail
-import com.playhm.android.core.model.StockSearchCandidate
-import com.playhm.android.core.model.WatchlistStockItem
-import com.playhm.android.core.model.WatchlistStockPage
 import com.playhm.android.core.network.client.StockMarketNetworkDataSource
 import java.util.Locale
 import javax.inject.Inject
@@ -306,16 +307,29 @@ class DefaultMarketRepository @Inject constructor(
     }
 
     /**
-     * 本地聚合兜底：全市场口径拿不到时，用「涨跌分布」接口的原始分桶做一次全 A 聚合。
-     * 京市的 `getTopicZDFenBu` 覆盖全市场（不是单独京市），所以这里**不按模块过滤**，
-     * 只有在解析失败时才会走到这个分支。
+     * 本地聚合兜底：`getTopicZDFenBu` 拿不到/解析失败时，翻个股列表自己算一遍分布。
+     *
+     * ⚠️ `MarketModule.CSI_ALL.listFs` 是 **null**（沪深京的列表由三页签决定），
+     * 所以不能直接用模块的 fs —— 早期实现 `module.listFs ?: CSI_ALL.listFs` 恒为 null，
+     * 走到这里必定抛「无可用 fs」，兜底等于没有。现在按 **沪 / 深 / 京** 三段分别翻页。
+     *
+     * 每段取 [LOCAL_BREADTH_PAGES] 页 × 100 只：全市场约 5400 只，5 页/段基本能覆盖
+     * 涨跌幅两端（按涨跌幅降序翻页，两端是分布里最稀疏也最影响观感的部分）。
+     * 这不是精确全市场口径，所以结果标记 `local = true`，UI 会加「本地口径」后缀。
      */
     private suspend fun localBreadth(module: MarketModule): MarketBreadth {
-        val fs = module.listFs ?: MarketModule.CSI_ALL.listFs
-        if (fs == null) throw IllegalStateException("无可用 fs")
-        val pages = (1..3).map { eastMoney.quoteList(fs, MarketSort.CHANGE, true, it, 100) }
-        val rows = pages.flatMap { it.rows }
-        return aggregateBreadth(rows, module.limitPct)
+        // 涨跌分布本身是「全市场」口径，模块参数只影响分桶上限（limitPct），
+        // 所以无论调用方传哪个模块，都聚合沪深京三段。
+        val segments = BoardSegment.entries.toList()
+        val rows = segments.flatMap { segment ->
+            (1..LOCAL_BREADTH_PAGES).flatMap { page ->
+                runCatching {
+                    eastMoney.quoteList(segment.fs, MarketSort.CHANGE, true, page, 100).rows
+                }.getOrDefault(emptyList())
+            }
+        }
+        if (rows.isEmpty()) throw WanError.network("涨跌分布本地聚合无数据")
+        return aggregateBreadth(rows, module.limitPct).copy(local = true)
     }
 
     override suspend fun getLimitPools(forceRefresh: Boolean): AppResult<LimitPools> =
@@ -636,6 +650,9 @@ class DefaultMarketRepository @Inject constructor(
         const val BREADTH_TTL_MS = 30_000L
         const val SECTOR_TTL_MS = 30_000L
         const val T1_TTL_MS = 10 * 60_000L
+
+        /** 本地聚合兜底时每段翻多少页（每页 100 只）。 */
+        const val LOCAL_BREADTH_PAGES = 5
 
         /**
          * 本地聚合涨跌分布（用于单元测试与京市兜底）。

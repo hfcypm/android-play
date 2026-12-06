@@ -15,7 +15,6 @@ import com.playhm.android.core.data.market.text
 import com.playhm.android.core.model.market.Adjust
 import com.playhm.android.core.model.market.BillboardEntry
 import com.playhm.android.core.model.market.BlockTradeEntry
-import com.playhm.android.core.model.market.BreadthBucket
 import com.playhm.android.core.model.market.CandleSeries
 import com.playhm.android.core.model.market.Exchange
 import com.playhm.android.core.model.market.FundFlow
@@ -339,17 +338,9 @@ class EastMoneySource @Inject constructor(
     suspend fun breadth(): MarketBreadth {
         val path = "/getTopicZDFenBu?ut=$UT&dpt=wz.ztzt&_=1"
         val root = getJsonObject(HOST_PUSH2EX, path, referer = REFERER_ZT)
-        val data = root["data"] as? JsonObject ?: throw WanError.parse("涨跌分布 data 为空")
-        // fenbu 是 {"-11": 12, "-10": 48, ...}（键为涨跌幅整数）
-        val fenbu = data["fenbu"] as? JsonObject
-        val buckets = fenbu?.entries
-            ?.mapNotNull { entry ->
-                val pct = entry.key.toIntOrNull() ?: return@mapNotNull null
-                val count = entry.value.asDoubleOrNull()?.toInt() ?: return@mapNotNull null
-                BreadthBucket(pct, count)
-            }
-            ?.sortedBy { it.pct }
-            ?: emptyList()
+        // fenbu 的形态见 [MarketParsers.parseEmBreadthBuckets]：实测是数组，
+        // 老文档写的是对象，两种都要认；解析不出分桶时抛异常以触发兜底。
+        val buckets = MarketParsers.parseEmBreadthBuckets(root)
         val up = buckets.filter { it.pct > 0 }.sumOf { it.count }
         val down = buckets.filter { it.pct < 0 }.sumOf { it.count }
         val flat = buckets.firstOrNull { it.pct == 0 }?.count ?: 0

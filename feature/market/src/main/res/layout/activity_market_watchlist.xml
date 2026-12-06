@@ -70,81 +70,11 @@
             android:tint="?attr/palTextPrimary" />
     </LinearLayout>
 
-    <!-- 计数副标题 -->
-    <TextView
-        android:id="@+id/tvWatchlistSubtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="6dp"
-        android:textColor="?attr/palTextTertiary"
-        android:textSize="12sp" />
-
-    <FrameLayout
+    <!-- 列表本体抽成 WatchlistPaneView，与 Hub 的自选页签共用 -->
+    <com.playhm.android.feature.market.watchlist.WatchlistPaneView
+        android:id="@+id/watchlistPane"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipeWatchlist"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvWatchlist"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingBottom="24dp" />
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
-        <!-- 空态 -->
-        <LinearLayout
-            android:id="@+id/panelWatchlistEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="32dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/market_watchlist_empty_title"
-                android:textColor="?attr/palTextPrimary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="@string/market_watchlist_empty_desc"
-                android:textColor="?attr/palTextSecondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/btnWatchlistEmptyCta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_accent_pill_button"
-                android:paddingHorizontal="20dp"
-                android:paddingVertical="10dp"
-                android:text="@string/market_watchlist_empty_cta"
-                android:textColor="@android:color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <ProgressBar
-            android:id="@+id/progressWatchlist"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="gone" />
-    </FrameLayout>
+        android:layout_weight="1" />
     </LinearLayout>
 </FrameLayout>
