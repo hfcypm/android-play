@@ -31,6 +31,7 @@ import com.playhm.android.core.model.market.OrderBookLevel
 import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TickSide
+import com.playhm.android.core.ui.ext.toFriendlyMessage
 import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.ext.launchOnStarted
 import com.playhm.android.core.ui.view.PageStateController
@@ -663,7 +664,8 @@ class StockQuoteDetailActivity : AppCompatActivity() {
     }
 
     private fun Throwable.toUserMessage(): String =
-        com.playhm.android.core.ui.ext.toFriendlyMessage(this, this@StockQuoteDetailActivity)
+        // toFriendlyMessage 是 Throwable? 的扩展函数，必须用接收者语法调用
+        this.toFriendlyMessage(this@StockQuoteDetailActivity)
 
     companion object {
         fun createIntent(context: Context, secId: String, name: String): Intent =

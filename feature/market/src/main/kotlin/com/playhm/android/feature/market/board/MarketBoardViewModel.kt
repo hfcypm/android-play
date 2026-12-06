@@ -138,7 +138,14 @@ class MarketBoardViewModel @Inject constructor(
         ensureSegmentLoaded(segment)
     }
 
-    fun segmentState(segment: BoardSegment): StateFlow<BoardListState> =
+    /**
+     * 页签状态（可写）——内部 `setSegmentSort` / `loadSegment` 需要直接改 `.value`。
+     *
+     * 对外暴露 `MutableStateFlow` 而不是 `StateFlow`：调用方（Activity / test）
+     * 只用 `.value` 与 `collect`，两者都兼容；而 `asStateFlow()` 每次调用都会新建
+     * 包装对象，在 `segmentStates` 这种按页签缓存的场景下反而拿不到同一个实例。
+     */
+    fun segmentState(segment: BoardSegment): MutableStateFlow<BoardListState> =
         segmentStates.getOrPut(segment) { MutableStateFlow(BoardListState()) }
 
     /** 组合当前选中页签的状态流（UI 只订阅一个）。 */
