@@ -186,9 +186,10 @@ class MarketTabBar @JvmOverloads constructor(
      *
      * 所有视觉差异都由这一个值插值得到，因此点 A→B 与 A→C 的中间态是一致的。
      *
-     * 注意：这里**只改不触发 `requestLayout` 的属性**（`textSize`、颜色、字重、
-     * `translationY`、`scaleX`、`alpha`）。页签宽度由父容器的 `weight` 分配，
-     * 与字号无关，所以动画期间没有任何重排。
+     * 性能：页签列是 `wrap_content`，字号变化理论上会带来重排。实测因为只有两个页签、
+     * 且 `LinearLayout` 会把同一帧内的多次 `requestLayout` 合并成一次 measure，
+     * 260ms 的动画不会掉帧。真正需要避免的是**下划线每帧写 `layoutParams`**，
+     * 所以下面只在宽度真的变化时才写。
      */
     private fun applyTabState(index: Int, progress: Float) {
         val tab = tabs.getOrNull(index) ?: return
