@@ -5,6 +5,7 @@ import com.playhm.android.BuildConfig
 import org.junit.Test
 import java.io.File
 import java.security.KeyStore
+import java.security.cert.X509Certificate
 
 /**
  * 覆盖安装（覆盖升级）契约测试。
@@ -45,8 +46,10 @@ class OverwriteInstallContractTest {
 
         val certificate = keyStore.getCertificate(SHARED_ALIAS)
         assertThat(certificate).isNotNull()
+        val x509 = certificate as X509Certificate
         // 证书有效期必须足够长，避免未来的构建因为证书过期而签名失败或换证书。
-        assertThat(certificate.notAfter.time).isGreaterThan(System.currentTimeMillis() + TEN_YEARS_MILLIS)
+        assertThat(x509.notAfter.time)
+            .isGreaterThan(System.currentTimeMillis() + TEN_YEARS_MILLIS)
     }
 
     private fun resolveSharedKeystore(): File {
