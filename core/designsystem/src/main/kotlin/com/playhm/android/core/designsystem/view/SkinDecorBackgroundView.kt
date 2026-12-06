@@ -19,7 +19,6 @@ import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.model.AppSkin
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 /**

@@ -5,6 +5,7 @@ import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.AuthSessionState
 import com.playhm.android.core.domain.repository.HistoryRepository
 import com.playhm.android.core.domain.repository.HomeRepository
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.MineRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
@@ -20,6 +21,7 @@ import com.playhm.android.core.reader.ReaderSanitizer
 import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.FakeHistoryRepository
 import com.playhm.android.core.testing.FakeHomeRepository
+import com.playhm.android.core.testing.FakeMarketRepository
 import com.playhm.android.core.testing.FakeMineRepository
 import com.playhm.android.core.testing.FakeNetTestRepository
 import com.playhm.android.core.testing.FakeOfficialRepository
@@ -92,6 +94,10 @@ object SmokeTestDataModule {
     @Provides
     @Singleton
     fun provideNetTestRepository(): NetTestRepository = FakeNetTestRepository()
+
+    @Provides
+    @Singleton
+    fun provideMarketRepository(): MarketRepository = FakeMarketRepository()
 
     @Provides
     @Singleton

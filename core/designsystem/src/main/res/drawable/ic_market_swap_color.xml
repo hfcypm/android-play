@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 上箭头 + 下箭头：切换涨跌配色 -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8,4L13,9H10V15H6V9H3L8,4Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M16,20L11,15H14V9H18V15H21L16,20Z" />
+</vector>

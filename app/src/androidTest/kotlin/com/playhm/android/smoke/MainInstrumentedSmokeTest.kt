@@ -16,6 +16,7 @@ import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.HistoryRepository
 import com.playhm.android.core.domain.repository.HomeRepository
 import com.playhm.android.core.domain.repository.MineRepository
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
@@ -29,6 +30,7 @@ import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.FakeHistoryRepository
 import com.playhm.android.core.testing.FakeHomeRepository
 import com.playhm.android.core.testing.FakeMineRepository
+import com.playhm.android.core.testing.FakeMarketRepository
 import com.playhm.android.core.testing.FakeNetTestRepository
 import com.playhm.android.core.testing.FakeOfficialRepository
 import com.playhm.android.core.testing.FakeProjectRepository
@@ -61,6 +63,7 @@ object InstrumentedSmokeTestModule {
     @Provides @Singleton fun provideHistoryRepository(): HistoryRepository = FakeHistoryRepository()
     @Provides @Singleton fun provideSettingsRepository(): SettingsRepository = FakeSettingsRepository()
     @Provides @Singleton fun provideNetTestRepository(): NetTestRepository = FakeNetTestRepository()
+    @Provides @Singleton fun provideMarketRepository(): MarketRepository = FakeMarketRepository()
     @Provides @Singleton fun provideReaderExtractor(): ArticleReaderExtractor =
         object : ArticleReaderExtractor {
             override suspend fun extractArticle(

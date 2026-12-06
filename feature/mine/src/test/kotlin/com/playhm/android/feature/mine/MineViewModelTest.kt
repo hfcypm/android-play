@@ -5,7 +5,6 @@ import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.domain.repository.AuthSessionState
 import com.playhm.android.core.domain.usecase.AddShareUseCase
 import com.playhm.android.core.domain.usecase.RecordArticleVisitUseCase
-import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.User
 import com.playhm.android.core.testing.FakeAuthRepository
 import com.playhm.android.core.testing.FakeHistoryRepository

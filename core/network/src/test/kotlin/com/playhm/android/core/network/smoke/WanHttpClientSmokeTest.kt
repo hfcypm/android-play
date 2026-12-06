@@ -50,6 +50,7 @@ private class InMemoryPrefsDataSource : PlayHmPreferencesDataSource {
     override suspend fun setLanguageMode(mode: LanguageMode) = Unit
     override suspend fun setSkin(skin: AppSkin) = Unit
     override suspend fun setReaderFontRatio(ratio: ReaderFontRatio) = Unit
+    override suspend fun setQuoteColorScheme(scheme: com.playhm.android.core.model.QuoteColorScheme) = Unit
 }
 
 /**

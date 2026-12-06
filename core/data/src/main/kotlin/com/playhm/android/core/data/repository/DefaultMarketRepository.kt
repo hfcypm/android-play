@@ -1,0 +1,420 @@
+package com.playhm.android.core.data.repository
+
+import com.playhm.android.core.common.result.AppResult
+import com.playhm.android.core.common.result.map
+import com.playhm.android.core.data.cache.PublicCacheCoordinator
+import com.playhm.android.core.data.market.MarketCapability
+import com.playhm.android.core.data.market.MarketSourceRouter
+import com.playhm.android.core.data.market.source.EastMoneySource
+import com.playhm.android.core.data.market.source.TencentSource
+import com.playhm.android.core.domain.repository.MarketRepository
+import com.playhm.android.core.model.market.Adjust
+import com.playhm.android.core.model.market.BillboardEntry
+import com.playhm.android.core.model.market.BlockTradeEntry
+import com.playhm.android.core.model.market.BreadthBucket
+import com.playhm.android.core.model.market.CandleSeries
+import com.playhm.android.core.model.market.FundFlow
+import com.playhm.android.core.model.market.IndexQuote
+import com.playhm.android.core.model.market.KPeriod
+import com.playhm.android.core.model.market.MarketFormat
+import com.playhm.android.core.model.market.LimitPools
+import com.playhm.android.core.model.market.MarginSeries
+import com.playhm.android.core.model.market.MarketBreadth
+import com.playhm.android.core.model.market.MarketModule
+import com.playhm.android.core.model.market.MarketSort
+import com.playhm.android.core.model.market.MinuteSeries
+import com.playhm.android.core.model.market.OrderBook
+import com.playhm.android.core.model.market.QuotePage
+import com.playhm.android.core.model.market.QuoteRow
+import com.playhm.android.core.model.market.QuoteSnapshot
+import com.playhm.android.core.model.market.SectorKind
+import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.Tick
+import com.playhm.android.core.model.market.TradingCalendar
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.serialization.builtins.ListSerializer
+
+/**
+ * 行情仓库实现：**路由（主/备源）+ 分级缓存**。
+ *
+ * ## TTL 策略（`docs/07-ashare-market-design.md` §6.1）
+ *
+ * | 数据 | TTL | 理由 |
+ * | :--- | :--- | :--- |
+ * | 列表 | 10s（盘中）/ 5min（收盘后） | 榜单刷新最频繁；收盘后数据不变 |
+ * | 指数快照 | 10s | 同上 |
+ * | 分时 | 15s | 一个 tick 级别误差肉眼不可见 |
+ * | K 线（日/周/月） | 5min | 日内只有最后一根会变 |
+ * | 资金流 | 60s | 上游本身分钟级更新 |
+ * | 板块列表 | 30s | —— |
+ * | 涨跌分布 / 涨跌停池 | 30s | —— |
+ * | 两融 / 龙虎榜 / 大宗 | 10min | T+1 数据 |
+ *
+ * **五档、逐笔直接不缓存**：1 秒就过期，缓存只会让用户看到错误的盘口。
+ */
+@Singleton
+class DefaultMarketRepository @Inject constructor(
+    private val eastMoney: EastMoneySource,
+    private val tencent: TencentSource,
+    private val router: MarketSourceRouter,
+    private val cache: PublicCacheCoordinator,
+) : MarketRepository {
+
+    // ── 列表 ──────────────────────────────────────────────────────────────────
+
+    override suspend fun getQuoteList(
+        fs: String,
+        sort: MarketSort,
+        desc: Boolean,
+        page: Int,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): AppResult<QuotePage> {
+        val key = "market:list:$fs:${sort.fid}:${if (desc) 1 else 0}:$page:$pageSize"
+        return cache.fetchCached(
+            cacheKey = key,
+            tag = "market:list",
+            ttlMillis = listTtl(),
+            forceRefresh = forceRefresh,
+            serializer = QuotePage.serializer(),
+            networkFetch = {
+                route(MarketCapability.QUOTE_LIST, primary = { eastMoney.quoteList(fs, sort, desc, page, pageSize) })
+            },
+            mapper = { it },
+        )
+    }
+
+    override suspend fun getIndexQuotes(secIds: List<String>, forceRefresh: Boolean): AppResult<List<IndexQuote>> {
+        if (secIds.isEmpty()) return AppResult.Success(emptyList())
+        val key = "market:index:${secIds.joinToString("|")}"
+        return cache.fetchCached(
+            cacheKey = key,
+            tag = "market:index",
+            ttlMillis = listTtl(),
+            forceRefresh = forceRefresh,
+            serializer = ListSerializer(IndexQuote.serializer()),
+            networkFetch = {
+                route(MarketCapability.INDEX_SNAPSHOT, primary = { eastMoney.indexSnapshots(secIds) }) {
+                    // 腾讯备源：只覆盖它支持的指数（北证50 不支持 → 那条缺失由 UI 显示占位）
+                    tencent.snapshots(secIds.map { it.substringAfter('.') }).map { snapshot ->
+                        IndexQuote(
+                            secId = secIds.firstOrNull { it.endsWith(".${snapshot.code}") } ?: snapshot.secId,
+                            name = snapshot.name,
+                            price = snapshot.price,
+                            changePct = snapshot.changePct,
+                            changeAmount = snapshot.changeAmount,
+                            amountYuan = snapshot.amountYuan,
+                        )
+                    }
+                }
+            },
+            mapper = { it },
+        )
+    }
+
+    override suspend fun getSnapshot(secId: String, forceRefresh: Boolean): AppResult<QuoteSnapshot> {
+        val code = secId.substringAfter('.')
+        val cached = cache.fetchCached(
+            cacheKey = "market:snapshot:$secId",
+            tag = "market:snapshot",
+            ttlMillis = SNAPSHOT_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = QuoteSnapshot.serializer(),
+            networkFetch = {
+                route(MarketCapability.QUOTE_SNAPSHOT, primary = { eastMoney.stockSnapshot(secId) }) {
+                    // 腾讯快照对北交所是僵尸报价（直接抛错更诚实，别让用户看到 0.00）
+                    tencent.snapshot(code)
+                }
+            },
+            mapper = { it },
+        )
+        return cached.map { snapshot ->
+            if (snapshot.limitUp != null && snapshot.limitDown != null) {
+                snapshot
+            } else {
+                // 东财 stock/get 不返回涨跌停价 → 用昨收 + 板块幅度本地算（§4.4）
+                val limitPct = limitPctOf(code)
+                snapshot.copy(
+                    limitUp = snapshot.limitUp
+                        ?: MarketFormat.limitPrice(snapshot.prevClose, limitPct, up = true),
+                    limitDown = snapshot.limitDown
+                        ?: MarketFormat.limitPrice(snapshot.prevClose, limitPct, up = false),
+                )
+            }
+        }
+    }
+
+    // ── 盘口 / 逐笔（不缓存）─────────────────────────────────────────────────
+
+    override suspend fun getOrderBook(secId: String): AppResult<OrderBook> =
+        route(MarketCapability.ORDER_BOOK, primary = { eastMoney.orderBook(secId) })
+
+    override suspend fun getTicks(secId: String, limit: Int): AppResult<List<Tick>> {
+        val code = secId.substringAfter('.')
+        return route(MarketCapability.TICKS, primary = { eastMoney.ticks(secId, limit) }) {
+            tencent.ticks(code, limit)
+        }
+    }
+
+    // ── 图表 ──────────────────────────────────────────────────────────────────
+
+    override suspend fun getMinuteSeries(secId: String, days: Int, forceRefresh: Boolean): AppResult<MinuteSeries> =
+        cache.fetchCached(
+            cacheKey = "market:minute:$secId:$days",
+            tag = "market:minute",
+            ttlMillis = MINUTE_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = MinuteSeries.serializer(),
+            networkFetch = {
+                route(MarketCapability.MINUTE, primary = { eastMoney.minuteSeries(secId, days) }) {
+                    tencent.minute(secId.substringAfter('.'))
+                }
+            },
+            mapper = { it },
+        )
+
+    override suspend fun getCandles(
+        secId: String,
+        period: KPeriod,
+        adjust: Adjust,
+        limit: Int,
+        forceRefresh: Boolean,
+    ): AppResult<CandleSeries> =
+        cache.fetchCached(
+            cacheKey = "market:kline:$secId:${period.klt}:${adjust.fqt}:$limit",
+            tag = "market:kline",
+            ttlMillis = if (period.isMinute) KLINE_MINUTE_TTL_MS else KLINE_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = CandleSeries.serializer(),
+            networkFetch = {
+                // 腾讯 fqkline 对北交所（8x / 92x / 4x）不覆盖 → 这类标的只能走东财
+                val code = secId.substringAfter('.')
+                val fallback = if (TencentSource.supports(code)) {
+                    { tencent.candles(code, period, adjust, limit) }
+                } else {
+                    null
+                }
+                route(MarketCapability.KLINE, primary = { eastMoney.candles(secId, period, adjust, limit) }, fallback = fallback)
+            },
+            mapper = { it },
+        )
+
+    // ── 资金流 / 广度 / 涨停池 ────────────────────────────────────────────────
+
+    override suspend fun getFundFlow(secId: String, forceRefresh: Boolean): AppResult<FundFlow> =
+        cache.fetchCached(
+            cacheKey = "market:fflow:$secId",
+            tag = "market:fflow",
+            ttlMillis = FUND_FLOW_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = FundFlow.serializer(),
+            networkFetch = { route(MarketCapability.FUND_FLOW, primary = { eastMoney.fundFlow(secId) }) },
+            mapper = { it },
+        )
+
+    override suspend fun getBreadth(module: MarketModule?, forceRefresh: Boolean): AppResult<MarketBreadth> {
+        val key = "market:breadth"
+        val result = cache.fetchCached(
+            cacheKey = key,
+            tag = "market:breadth",
+            ttlMillis = BREADTH_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = MarketBreadth.serializer(),
+            networkFetch = {
+                route(
+                    MarketCapability.BREADTH,
+                    primary = { eastMoney.breadth() },
+                    fallback = { localBreadth(module ?: MarketModule.CSI_ALL) },
+                )
+            },
+            mapper = { it },
+        )
+        return result
+    }
+
+    /**
+     * 本地聚合兜底：全市场口径拿不到时，用「涨跌分布」接口的原始分桶做一次全 A 聚合。
+     * 京市的 `getTopicZDFenBu` 覆盖全市场（不是单独京市），所以这里**不按模块过滤**，
+     * 只有在解析失败时才会走到这个分支。
+     */
+    private suspend fun localBreadth(module: MarketModule): MarketBreadth {
+        val fs = module.listFs ?: MarketModule.CSI_ALL.listFs
+        if (fs == null) throw IllegalStateException("无可用 fs")
+        val pages = (1..3).map { eastMoney.quoteList(fs, MarketSort.CHANGE, true, it, 100) }
+        val rows = pages.flatMap { it.rows }
+        return aggregateBreadth(rows, module.limitPct)
+    }
+
+    override suspend fun getLimitPools(forceRefresh: Boolean): AppResult<LimitPools> =
+        cache.fetchCached(
+            cacheKey = "market:limitpools",
+            tag = "market:limitpool",
+            ttlMillis = BREADTH_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = LimitPools.serializer(),
+            networkFetch = { route(MarketCapability.LIMIT_POOL, primary = { eastMoney.limitPools() }) },
+            mapper = { it },
+        )
+
+    // ── 板块 ──────────────────────────────────────────────────────────────────
+
+    override suspend fun getSectors(
+        kind: SectorKind,
+        sort: MarketSort,
+        desc: Boolean,
+        forceRefresh: Boolean,
+    ): AppResult<List<SectorRow>> =
+        cache.fetchCached(
+            cacheKey = "market:sectors:${kind.name}:${sort.fid}:${if (desc) 1 else 0}",
+            tag = "market:sector",
+            ttlMillis = SECTOR_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = ListSerializer(SectorRow.serializer()),
+            networkFetch = {
+                // 腾讯没有板块列表，本接口无备源；路由层会直接返回主源错误
+                route(MarketCapability.SECTOR_LIST, primary = { eastMoney.sectors(kind.fs, sort, desc) })
+            },
+            mapper = { it },
+        )
+
+    override suspend fun getSectorConstituents(
+        sectorCode: String,
+        sort: MarketSort,
+        page: Int,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): AppResult<QuotePage> =
+        cache.fetchCached(
+            cacheKey = "market:sector-stocks:$sectorCode:${sort.fid}:$page",
+            tag = "market:sector-stocks:$sectorCode",
+            ttlMillis = listTtl(),
+            forceRefresh = forceRefresh,
+            serializer = QuotePage.serializer(),
+            networkFetch = {
+                route(
+                    MarketCapability.SECTOR_DETAIL,
+                    primary = { eastMoney.quoteList("b:$sectorCode f:!50", sort, true, page, pageSize) },
+                )
+            },
+            mapper = { it },
+        )
+
+    override suspend fun getStockSectors(secId: String, forceRefresh: Boolean): AppResult<List<SectorRow>> =
+        cache.fetchCached(
+            cacheKey = "market:stock-sectors:$secId",
+            tag = "market:stock-sectors",
+            ttlMillis = SECTOR_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = ListSerializer(SectorRow.serializer()),
+            networkFetch = {
+                route(MarketCapability.SECTOR_DETAIL, primary = { eastMoney.stockSectors(secId) })
+            },
+            mapper = { it },
+        )
+
+    // ── 两融 / 龙虎榜 / 大宗 ─────────────────────────────────────────────────
+
+    override suspend fun getMargin(code: String, days: Int, forceRefresh: Boolean): AppResult<MarginSeries> =
+        cache.fetchCached(
+            cacheKey = "market:margin:$code:$days",
+            tag = "market:margin",
+            ttlMillis = T1_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = MarginSeries.serializer(),
+            networkFetch = { route(MarketCapability.MARGIN, primary = { eastMoney.marginSeries(code, days) }) },
+            mapper = { it },
+        )
+
+    override suspend fun getBillboard(date: String, forceRefresh: Boolean): AppResult<List<BillboardEntry>> =
+        cache.fetchCached(
+            cacheKey = "market:billboard:$date",
+            tag = "market:billboard",
+            ttlMillis = T1_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = ListSerializer(BillboardEntry.serializer()),
+            networkFetch = { route(MarketCapability.BILLBOARD, primary = { eastMoney.billboards(date) }) },
+            mapper = { it },
+        )
+
+    override suspend fun getBlockTrades(code: String?, forceRefresh: Boolean): AppResult<List<BlockTradeEntry>> =
+        cache.fetchCached(
+            cacheKey = "market:blocktrade:${code ?: "all"}",
+            tag = "market:blocktrade",
+            ttlMillis = T1_TTL_MS,
+            forceRefresh = forceRefresh,
+            serializer = ListSerializer(BlockTradeEntry.serializer()),
+            networkFetch = { route(MarketCapability.BILLBOARD, primary = { eastMoney.blockTrades(code) }) },
+            mapper = { it },
+        )
+
+    // ── 工具 ─────────────────────────────────────────────────────────────────
+
+    /** 走路由并剥掉 [SourceCall] 外壳（缓存层只关心值）。 */
+    private suspend fun <T> route(
+        capability: MarketCapability,
+        primary: suspend () -> T,
+        fallback: (suspend () -> T)? = null,
+    ): T =
+        when (val result = router.route(capability, primary, fallback)) {
+            is AppResult.Success -> result.data.value
+            is AppResult.Error -> throw result.error
+        }
+
+    /** 盘中用短 TTL，收盘后用长 TTL（收盘后榜单 5 分钟不变）。 */
+    private fun listTtl(): Long = if (isTradingNow()) LIST_TTL_MS else LIST_CLOSED_TTL_MS
+
+    private fun isTradingNow(): Boolean = TradingCalendar.isContinuousTrading()
+
+    /** 涨跌幅上限：科创板/创业板 20、北交所 30、其余 10（ST 特殊，忽略）。 */
+    private fun limitPctOf(code: String): Int = when {
+        code.startsWith("688") || code.startsWith("689") -> 20
+        code.startsWith("300") || code.startsWith("301") -> 20
+        code.startsWith("8") || code.startsWith("92") || code.startsWith("4") -> 30
+        else -> 10
+    }
+
+    companion object {
+        const val LIST_TTL_MS = 10_000L
+        const val LIST_CLOSED_TTL_MS = 5 * 60_000L
+        const val SNAPSHOT_TTL_MS = 5_000L
+        const val MINUTE_TTL_MS = 15_000L
+        const val KLINE_TTL_MS = 5 * 60_000L
+        const val KLINE_MINUTE_TTL_MS = 60_000L
+        const val FUND_FLOW_TTL_MS = 60_000L
+        const val BREADTH_TTL_MS = 30_000L
+        const val SECTOR_TTL_MS = 30_000L
+        const val T1_TTL_MS = 10 * 60_000L
+
+        /**
+         * 本地聚合涨跌分布（用于单元测试与京市兜底）。
+         * [limitPct] 是涨跌停阈值：沪深主板 10 / 创业科创 20 / 北交所 30。
+         */
+        fun aggregateBreadth(rows: List<QuoteRow>, limitPct: Int): MarketBreadth {
+            val priced = rows.filter { it.price != null && it.changePct != null }
+            val buckets = (-limitPct..limitPct).map { pct ->
+                BreadthBucket(pct, priced.count { row -> row.changePct!!.let { p -> bucketOf(p) == pct } })
+            }
+            val up = priced.count { (it.changePct ?: 0.0) > 0.0 }
+            val down = priced.count { (it.changePct ?: 0.0) < 0.0 }
+            val flat = priced.size - up - down
+            val limitUpCount = priced.count { (it.changePct ?: 0.0) >= limitPct - 0.5 }
+            val limitDownCount = priced.count { (it.changePct ?: 0.0) <= -limitPct + 0.5 }
+            return MarketBreadth(
+                buckets = buckets,
+                upCount = up,
+                downCount = down,
+                flatCount = flat,
+                limitUpCount = limitUpCount,
+                limitDownCount = limitDownCount,
+                brokenLimitCount = 0,
+                maxStreakBoards = 0,
+                maxStreakName = null,
+                local = true,
+            )
+        }
+
+        /** 涨跌幅 → 整数桶（四舍五入到最近整数），用于画分布柱。 */
+        fun bucketOf(pct: Double): Int = kotlin.math.round(pct).toInt().coerceIn(-30, 30)
+    }
+}

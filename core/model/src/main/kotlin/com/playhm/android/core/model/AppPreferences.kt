@@ -63,9 +63,28 @@ enum class ReaderFontRatio(val ratio: Int) {
     }
 }
 
+/**
+ * 行情涨跌配色（评审决策 ⑤：**默认红涨绿跌**，设置里可切换成绿涨红跌）。
+ *
+ * 注意：切换只影响颜色，**箭头与符号永远保留**（色觉障碍/黑白截图也能读出方向）。
+ */
+enum class QuoteColorScheme(val storageValue: String) {
+    RED_UP("red_up"),
+    GREEN_UP("green_up"),
+    ;
+
+    companion object {
+        val DEFAULT: QuoteColorScheme = RED_UP
+
+        fun fromStorage(value: String?): QuoteColorScheme =
+            entries.firstOrNull { it.storageValue == value } ?: DEFAULT
+    }
+}
+
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val languageMode: LanguageMode = LanguageMode.SYSTEM,
     val skin: AppSkin = AppSkin.DEFAULT,
     val readerFontRatio: ReaderFontRatio = ReaderFontRatio.MEDIUM,
+    val quoteColorScheme: QuoteColorScheme = QuoteColorScheme.DEFAULT,
 )

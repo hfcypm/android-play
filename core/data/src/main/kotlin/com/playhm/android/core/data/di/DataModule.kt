@@ -3,6 +3,7 @@ package com.playhm.android.core.data.di
 import com.playhm.android.core.data.repository.DefaultAuthRepository
 import com.playhm.android.core.data.repository.DefaultHistoryRepository
 import com.playhm.android.core.data.repository.DefaultHomeRepository
+import com.playhm.android.core.data.repository.DefaultMarketRepository
 import com.playhm.android.core.data.repository.DefaultMineRepository
 import com.playhm.android.core.data.repository.DefaultNetTestRepository
 import com.playhm.android.core.data.repository.DefaultOfficialRepository
@@ -12,6 +13,7 @@ import com.playhm.android.core.data.repository.DefaultSystemRepository
 import com.playhm.android.core.domain.repository.AuthRepository
 import com.playhm.android.core.domain.repository.HistoryRepository
 import com.playhm.android.core.domain.repository.HomeRepository
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.MineRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
@@ -63,4 +65,8 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindNetTestRepository(impl: DefaultNetTestRepository): NetTestRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMarketRepository(impl: DefaultMarketRepository): MarketRepository
 }

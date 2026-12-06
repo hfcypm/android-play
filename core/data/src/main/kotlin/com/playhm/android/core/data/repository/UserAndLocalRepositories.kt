@@ -27,6 +27,7 @@ import com.playhm.android.core.model.CollectArticle
 import com.playhm.android.core.model.HistoryEntry
 import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.PageData
+import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.User
@@ -382,6 +383,10 @@ class DefaultSettingsRepository @Inject constructor(
 
     override suspend fun setReaderFontRatio(ratio: ReaderFontRatio) {
         preferencesDataSource.setReaderFontRatio(ratio)
+    }
+
+    override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
+        preferencesDataSource.setQuoteColorScheme(scheme)
     }
 }
 

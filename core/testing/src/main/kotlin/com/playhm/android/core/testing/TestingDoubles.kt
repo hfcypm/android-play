@@ -1,5 +1,6 @@
 package com.playhm.android.core.testing
 
+import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.common.url.UrlPolicy
 import com.playhm.android.core.domain.repository.AuthRepository
@@ -9,6 +10,7 @@ import com.playhm.android.core.domain.repository.HomeRepository
 import com.playhm.android.core.domain.repository.HttpBinRawEcho
 import com.playhm.android.core.domain.repository.HttpBinTypedEcho
 import com.playhm.android.core.domain.repository.MineRepository
+import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.NetTestRepository
 import com.playhm.android.core.domain.repository.OfficialRepository
 import com.playhm.android.core.domain.repository.ProjectRepository
@@ -25,11 +27,39 @@ import com.playhm.android.core.model.LanguageMode
 import com.playhm.android.core.model.PageData
 import com.playhm.android.core.model.ProjectItem
 import com.playhm.android.core.model.ProjectTab
+import com.playhm.android.core.model.QuoteColorScheme
 import com.playhm.android.core.model.ReaderFontRatio
 import com.playhm.android.core.model.ThemeMode
 import com.playhm.android.core.model.TreeChapter
 import com.playhm.android.core.model.TreeSection
 import com.playhm.android.core.model.User
+import com.playhm.android.core.model.market.Adjust
+import com.playhm.android.core.model.market.BillboardEntry
+import com.playhm.android.core.model.market.BlockTradeEntry
+import com.playhm.android.core.model.market.BreadthBucket
+import com.playhm.android.core.model.market.Candle
+import com.playhm.android.core.model.market.CandleSeries
+import com.playhm.android.core.model.market.FundFlow
+import com.playhm.android.core.model.market.IndexQuote
+import com.playhm.android.core.model.market.KPeriod
+import com.playhm.android.core.model.market.LimitPools
+import com.playhm.android.core.model.market.LimitUpItem
+import com.playhm.android.core.model.market.MarginDay
+import com.playhm.android.core.model.market.MarginSeries
+import com.playhm.android.core.model.market.MarketBreadth
+import com.playhm.android.core.model.market.MarketModule
+import com.playhm.android.core.model.market.MarketSort
+import com.playhm.android.core.model.market.MinutePoint
+import com.playhm.android.core.model.market.MinuteSeries
+import com.playhm.android.core.model.market.OrderBook
+import com.playhm.android.core.model.market.OrderBookLevel
+import com.playhm.android.core.model.market.QuotePage
+import com.playhm.android.core.model.market.QuoteRow
+import com.playhm.android.core.model.market.QuoteSnapshot
+import com.playhm.android.core.model.market.SectorKind
+import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.Tick
+import com.playhm.android.core.model.market.TickSide
 import com.playhm.android.core.model.UserSettings
 import com.playhm.android.core.model.WxChapter
 import kotlinx.coroutines.Dispatchers
@@ -287,6 +317,10 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setReaderFontRatio(ratio: ReaderFontRatio) {
         state.update { it.copy(readerFontRatio = ratio) }
     }
+
+    override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
+        state.update { it.copy(quoteColorScheme = scheme) }
+    }
 }
 
 class FakeOfficialRepository : OfficialRepository {
@@ -333,4 +367,332 @@ object PlayHmTestFixtures {
         link = "https://www.wanandroid.com/blog/show/$id",
         collect = false,
     )
+}
+
+/**
+ * 行情仓库的确定性假实现（供 smoke 与 feature 单测使用）。
+ *
+ * 数据刻意「有涨有跌有停牌」，让 UI 分支（红/绿/灰、分页、三页签）都能被覆盖。
+ */
+class FakeMarketRepository(
+    private val totalPerSegment: Int = 240,
+    private val failNext: () -> Boolean = { false },
+) : MarketRepository {
+
+    private val snapshotReads = mutableMapOf<String, Int>()
+
+    var listCalls: Int = 0
+        private set
+
+    override suspend fun getQuoteList(
+        fs: String,
+        sort: MarketSort,
+        desc: Boolean,
+        page: Int,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): AppResult<QuotePage> {
+        listCalls += 1
+        if (failNext()) return AppResult.Error(WanError.network("fake failure"))
+        val ordered = (1..totalPerSegment).map { index -> fakeRow(fs, index) }
+            .let { rows -> if (desc) rows.sortedByDescending { it.changePct ?: 0.0 } else rows.sortedBy { it.changePct ?: 0.0 } }
+        val from = (page - 1) * pageSize
+        val slice = ordered.drop(from).take(pageSize)
+        return AppResult.Success(
+            QuotePage(
+                rows = slice,
+                total = totalPerSegment,
+                page = page,
+                pageSize = pageSize,
+                hasMore = page * pageSize < totalPerSegment,
+            ),
+        )
+    }
+
+    override suspend fun getIndexQuotes(secIds: List<String>, forceRefresh: Boolean): AppResult<List<IndexQuote>> =
+        AppResult.Success(
+            secIds.mapIndexed { index, secId ->
+                IndexQuote(
+                    secId = secId,
+                    name = listOf("上证指数", "深证成指", "创业板指", "科创50", "北证50").getOrElse(index) { "指数$index" },
+                    price = 3300.0 + index * 120.0,
+                    changePct = 0.85 - index * 0.42,
+                    changeAmount = 28.1 - index * 6.0,
+                    amountYuan = 5.2e11,
+                )
+            },
+        )
+
+    override suspend fun getSnapshot(secId: String, forceRefresh: Boolean): AppResult<QuoteSnapshot> =
+        AppResult.Success(fakeSnapshot(secId))
+
+    override suspend fun getOrderBook(secId: String): AppResult<OrderBook> {
+        val base = 1682.0
+        return AppResult.Success(
+            OrderBook(
+                asks = (1..5).map { level ->
+                    OrderBookLevel("卖${listOf("一", "二", "三", "四", "五")[level - 1]}", base + level * 0.1, 120L * level)
+                }.reversed(),
+                bids = (1..5).map { level ->
+                    OrderBookLevel("买${listOf("一", "二", "三", "四", "五")[level - 1]}", base - level * 0.1, 150L * level)
+                },
+                innerVolumeHand = 12_345L,
+                outerVolumeHand = 23_456L,
+            ),
+        )
+    }
+
+    override suspend fun getMinuteSeries(secId: String, days: Int, forceRefresh: Boolean): AppResult<MinuteSeries> {
+        val points = (0 until 240).map { index ->
+            val minute = 9 * 60 + 30 + index + if (index >= 120) 90 else 0
+            val label = "%02d:%02d".format(minute / 60, minute % 60)
+            MinutePoint(
+                time = label,
+                price = 1682.0 + kotlin.math.sin(index / 18.0) * 9,
+                avgPrice = 1682.0 + index * 0.01,
+                volumeHand = 200L + (index % 40) * 37L,
+            )
+        }
+        return AppResult.Success(MinuteSeries(secId, "贵州茅台", 1670.0, points, days))
+    }
+
+    override suspend fun getCandles(
+        secId: String,
+        period: KPeriod,
+        adjust: Adjust,
+        limit: Int,
+        forceRefresh: Boolean,
+    ): AppResult<CandleSeries> {
+        val candles = (0 until limit.coerceAtMost(240)).map { index ->
+            val close = 1600.0 + kotlin.math.sin(index / 12.0) * 90 + index
+            Candle(
+                date = "2024-%02d-%02d".format(1 + index / 28, 1 + index % 28),
+                open = close - 6,
+                close = close,
+                high = close + 11,
+                low = close - 13,
+                volumeHand = 30_000L + (index % 17) * 2_100L,
+                amountYuan = close * 3_000_000,
+                changePct = 0.8 - (index % 5) * 0.4,
+                turnoverPct = 1.2,
+            )
+        }
+        return AppResult.Success(CandleSeries(secId, period, adjust, candles))
+    }
+
+    override suspend fun getTicks(secId: String, limit: Int): AppResult<List<Tick>> =
+        AppResult.Success(
+            (0 until limit.coerceAtMost(60)).map { index ->
+                Tick(
+                    time = "14:%02d:%02d".format(30 + index / 60, index % 60),
+                    price = 1682.0 + (index % 7) * 0.05,
+                    volumeHand = 12L + index % 30,
+                    side = when (index % 3) {
+                        0 -> TickSide.BUY
+                        1 -> TickSide.SELL
+                        else -> TickSide.NEUTRAL
+                    },
+                    amountYuan = 1682.0 * (12 + index % 30) * 100,
+                )
+            },
+        )
+
+    override suspend fun getFundFlow(secId: String, forceRefresh: Boolean): AppResult<FundFlow> =
+        AppResult.Success(
+            FundFlow(
+                mainYuan = 3.42e8,
+                superLargeYuan = 1.21e8,
+                largeYuan = 2.21e8,
+                mediumYuan = -0.86e8,
+                smallYuan = -2.56e8,
+                mainPct = 6.4,
+                superLargePct = 2.3,
+                largePct = 4.1,
+                mediumPct = -1.6,
+                smallPct = -4.8,
+                main5dYuan = 9.8e8,
+                main10dYuan = -2.1e8,
+            ),
+        )
+
+    override suspend fun getBreadth(module: MarketModule?, forceRefresh: Boolean): AppResult<MarketBreadth> {
+        val limit = module?.limitPct ?: 10
+        val rows = (1..300).map { index -> fakeRow("fake", index) }
+        return AppResult.Success(
+            DefaultBreadthCalculator.aggregate(rows, limit),
+        )
+    }
+
+    override suspend fun getLimitPools(forceRefresh: Boolean): AppResult<LimitPools> =
+        AppResult.Success(
+            LimitPools(
+                limitUp = listOf(
+                    LimitUpItem("600519", "贵州茅台", 1682.0, 10.0, 3, "白酒", "09:31", 0),
+                    LimitUpItem("300750", "宁德时代", 218.4, 20.0, 2, "电池", "09:35", 1),
+                ),
+                limitDown = listOf(LimitUpItem("000001", "平安银行", 9.98, -10.0, 0, "银行", "10:12", 0)),
+                broken = listOf(LimitUpItem("601318", "中国平安", 47.2, 6.2, 1, "保险", "10:20", 2)),
+            ),
+        )
+
+    override suspend fun getSectors(
+        kind: SectorKind,
+        sort: MarketSort,
+        desc: Boolean,
+        forceRefresh: Boolean,
+    ): AppResult<List<SectorRow>> =
+        AppResult.Success(
+            (1..20).map { index ->
+                SectorRow(
+                    secId = "90.BK%04d".format(1000 + index),
+                    code = "BK%04d".format(1000 + index),
+                    name = "${kind.titleZh}$index",
+                    changePct = 3.2 - index * 0.35,
+                    amountYuan = 1.2e10 - index * 3.4e8,
+                    upCount = 40 - index,
+                    downCount = 10 + index,
+                    leaderName = "龙头$index",
+                    leaderChangePct = 9.9 - index * 0.2,
+                    fundFlowYuan = 3.4e8 - index * 1e7,
+                    turnoverPct = 2.1,
+                    laggardName = "落后$index",
+                    laggardChangePct = -4.2 + index * 0.1,
+                )
+            },
+        )
+
+    override suspend fun getSectorConstituents(
+        sectorCode: String,
+        sort: MarketSort,
+        page: Int,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): AppResult<QuotePage> = getQuoteList("b:$sectorCode", sort, true, page, pageSize, forceRefresh)
+
+    override suspend fun getMargin(code: String, days: Int, forceRefresh: Boolean): AppResult<MarginSeries> =
+        AppResult.Success(
+            MarginSeries(
+                code = code,
+                days = (0 until days.coerceAtMost(30)).map { index ->
+                    MarginDay(
+                        date = "2024-11-%02d".format(30 - index),
+                        financingBalanceYuan = 1.2e10 + index * 1e8,
+                        financingBuyYuan = 3.4e9,
+                        financingRepayYuan = 3.1e9,
+                        securitiesBalanceYuan = 2.2e8,
+                        totalBalanceYuan = 1.22e10 + index * 1e8,
+                    )
+                },
+            ),
+        )
+
+    override suspend fun getBillboard(date: String, forceRefresh: Boolean): AppResult<List<BillboardEntry>> =
+        AppResult.Success(
+            (1..8).map { index ->
+                BillboardEntry(
+                    code = "60051$index",
+                    name = "上榜股$index",
+                    date = date.ifBlank { "2024-12-05" },
+                    closePrice = 20.0 + index,
+                    changePct = 10.0,
+                    netBuyYuan = 8.2e7 - index * 6e6,
+                    buyAmountYuan = 2.1e8,
+                    sellAmountYuan = 1.3e8,
+                    dealAmountYuan = 3.4e8,
+                    reason = "日涨幅偏离值达 7%",
+                )
+            },
+        )
+
+    override suspend fun getBlockTrades(code: String?, forceRefresh: Boolean): AppResult<List<BlockTradeEntry>> =
+        AppResult.Success(
+            (1..5).map { index ->
+                BlockTradeEntry(
+                    code = code ?: "60051$index",
+                    name = "大宗股$index",
+                    date = "2024-12-05",
+                    dealPrice = 18.2 - index * 0.1,
+                    premiumPct = -3.2 + index * 0.4,
+                    volumeHand = 12_000L * index,
+                    amountYuan = 2.1e7 * index,
+                )
+            },
+        )
+
+    override suspend fun getStockSectors(secId: String, forceRefresh: Boolean): AppResult<List<SectorRow>> =
+        getSectors(SectorKind.INDUSTRY, MarketSort.CHANGE, true, forceRefresh)
+
+    private fun fakeRow(fs: String, index: Int): QuoteRow {
+        val suspended = index % 41 == 0
+        val change = if (suspended) null else ((index * 37) % 210 - 105) / 10.0
+        return QuoteRow(
+            secId = "1.6005%02d".format(index % 100),
+            code = "6005%02d".format(index % 100),
+            name = "示例股份$index",
+            price = if (suspended) null else 10.0 + index * 0.13,
+            changePct = change,
+            changeAmount = change?.let { it * 0.1 },
+            amountYuan = 3.2e8 - index * 1.1e5,
+            turnoverPct = 1.1 + index % 9 * 0.3,
+            volumeRatio = 0.8 + index % 5 * 0.2,
+            amplitudePct = 3.2,
+            fundFlowYuan = 1.2e7 - index * 3e4,
+            limitUp = null,
+            limitDown = null,
+            tags = if (index % 13 == 0) listOf("ST") else emptyList(),
+        )
+    }
+
+    private fun fakeSnapshot(secId: String): QuoteSnapshot {
+        val reads = snapshotReads.merge(secId, 1, Int::plus) ?: 1
+        val code = secId.substringAfter('.')
+        val basePrice = 1682.0 + reads * 0.5
+        return QuoteSnapshot(
+            secId = secId,
+            code = code,
+            name = "贵州茅台",
+            price = basePrice,
+            prevClose = 1670.0,
+            open = 1675.0,
+            high = basePrice + 6,
+            low = basePrice - 8,
+            changeAmount = basePrice - 1670.0,
+            changePct = (basePrice - 1670.0) / 1670.0 * 100,
+            volumeHand = 28_000L,
+            amountYuan = 4.7e9,
+            turnoverPct = 0.36,
+            amplitudePct = 1.2,
+            volumeRatio = 1.05,
+            peTtm = 31.4,
+            pb = 9.8,
+            totalMarketCapYuan = 2.1e12,
+            floatMarketCapYuan = 2.1e12,
+            limitUp = 1837.0,
+            limitDown = 1503.0,
+            updatedAtMillis = 1_700_000_000_000L + reads * 1000L,
+        )
+    }
+}
+
+/** 与 `DefaultMarketRepository.aggregateBreadth` 等价的纯函数（fake 不能直接依赖 Android 模块外的实现类）。 */
+internal object DefaultBreadthCalculator {
+    fun aggregate(rows: List<QuoteRow>, limitPct: Int): MarketBreadth {
+        val priced = rows.filter { it.changePct != null }
+        val up = priced.count { (it.changePct ?: 0.0) > 0 }
+        val down = priced.count { (it.changePct ?: 0.0) < 0 }
+        return MarketBreadth(
+            buckets = (-limitPct..limitPct).map { pct ->
+                BreadthBucket(pct, priced.count { kotlin.math.round(it.changePct ?: 0.0).toInt() == pct })
+            },
+            upCount = up,
+            downCount = down,
+            flatCount = priced.size - up - down,
+            limitUpCount = priced.count { (it.changePct ?: 0.0) >= limitPct - 0.5 },
+            limitDownCount = priced.count { (it.changePct ?: 0.0) <= -limitPct + 0.5 },
+            brokenLimitCount = 0,
+            maxStreakBoards = 0,
+            maxStreakName = null,
+            local = true,
+        )
+    }
 }

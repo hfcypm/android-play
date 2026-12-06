@@ -6,6 +6,8 @@ import coil.ImageLoaderFactory
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.network.di.WanApiOkHttp
+import com.playhm.android.feature.lab.LabActivity
+import com.playhm.android.feature.market.DefaultMarketEntry
 import com.playhm.android.feature.reader.WebDetailActivity
 import com.playhm.android.feature.system.TreeDetailActivity
 import dagger.hilt.android.HiltAndroidApp
@@ -42,6 +44,10 @@ class PlayHmApplication : Application(), ImageLoaderFactory {
         TreeDetailActivity.articleOpener = { ctx, url, title ->
             ctx.startActivity(WebDetailActivity.createIntent(ctx, url, title))
         }
+        // Wire the A-share market entry used by the Lab index screen
+        // (`:feature:lab` must not depend on `:feature:market`, so this is a static hook).
+        val marketEntry = DefaultMarketEntry()
+        LabActivity.marketEntryOpener = { ctx -> marketEntry.openHub(ctx) }
     }
 
     override fun newImageLoader(): ImageLoader =

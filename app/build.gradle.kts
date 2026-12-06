@@ -88,6 +88,7 @@ dependencies {
     implementation(projects.feature.auth)
     implementation(projects.feature.reader)
     implementation(projects.feature.lab)
+    implementation(projects.feature.market)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
