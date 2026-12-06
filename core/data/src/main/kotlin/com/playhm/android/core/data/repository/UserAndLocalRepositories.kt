@@ -391,6 +391,10 @@ class DefaultSettingsRepository @Inject constructor(
     override suspend fun setQuoteColorScheme(scheme: QuoteColorScheme) {
         preferencesDataSource.setQuoteColorScheme(scheme)
     }
+
+    override suspend fun setLabToolOrder(order: List<String>) {
+        preferencesDataSource.setLabToolOrder(order)
+    }
 }
 
 @Singleton

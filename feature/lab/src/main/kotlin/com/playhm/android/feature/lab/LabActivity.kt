@@ -34,6 +34,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.setPadding
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DefaultItemAnimator
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.playhm.android.core.common.result.AppResult
@@ -81,6 +83,19 @@ class LabActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLabBinding
     private var activeTool: LabTool? = null
 
+    /** 实验室列表的卡片适配器（索引页可见时非空），用于把拖拽结果落库。 */
+    private var labToolAdapter: LabToolReorderAdapter? = null
+
+    /** 进入页面时从 DataStore 读出的持久化顺序；空列表表示用户从未拖拽过。 */
+    private var storedLabOrder: List<String> = emptyList()
+
+    /** 本次会话是否已提示过“顺序已保存”，避免每次拖拽都弹 Toast。 */
+    private var reorderHintShown = false
+
+    /** 当前展示顺序：持久化顺序经 [LabToolOrdering.normalize] 补齐新增工具后的结果。 */
+    private val orderedLabTools: List<LabTool>
+        get() = LabToolOrdering.normalize(storedLabOrder, LabTool.entries)
+
     // Persistent in-session states for Todo, Goals, and Nav Stack demos
     private data class TodoItem(val id: Long, val text: String, val done: Boolean)
     private data class GoalItem(val id: Long, val title: String, val progress: Int)
@@ -104,6 +119,7 @@ class LabActivity : AppCompatActivity() {
 
         val settings = runBlocking { settingsRepository.userSettings.first() }
         theme.applyStyle(PlayHmThemeManager.skinOverlayResId(settings.skin), true)
+        storedLabOrder = settings.labToolOrder
 
         binding = ActivityLabBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -151,6 +167,7 @@ class LabActivity : AppCompatActivity() {
         } else {
             getString(tool.titleRes)
         }
+        if (tool != null) labToolAdapter = null
         binding.containerLabScreen.removeAllViews()
         val view = when (tool) {
             null -> buildIndexScreen()
@@ -174,7 +191,7 @@ class LabActivity : AppCompatActivity() {
     }
 
     private fun buildIndexScreen(): View {
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { id = R.id.layoutLabIndexScroll }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(28))
@@ -188,63 +205,50 @@ class LabActivity : AppCompatActivity() {
             },
         )
         root.addView(buildStockFlashEntryCard())
-        LabTool.entries.forEach { tool ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(DesignR.drawable.bg_glass_card)
-                setPadding(dp(14), dp(14), dp(14), dp(14))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply {
-                    bottomMargin = dp(10)
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { openTool(tool) }
+
+        // 长按卡片即可上下拖动排序，顺序持久化到 DataStore，下次进入按保存顺序渲染。
+        root.addView(
+            TextView(this).apply {
+                id = R.id.tvLabReorderHint
+                text = getString(DesignR.string.lab_reorder_hint)
+                setTextColor(attrColor(DesignR.attr.palTextTertiary))
+                textSize = 11.5f
+                setPadding(dp(2), dp(2), dp(2), dp(8))
+            },
+        )
+
+        val adapter = LabToolReorderAdapter(
+            context = this,
+            tools = orderedLabTools,
+            onToolClick = { tool -> openTool(tool) },
+        )
+        adapter.isCustomOrder = storedLabOrder.isNotEmpty()
+        labToolAdapter = adapter
+        val recycler = RecyclerView(this).apply {
+            id = R.id.rvLabTools
+            layoutManager = LinearLayoutManager(this@LabActivity)
+            setHasFixedSize(false)
+            itemAnimator = DefaultItemAnimator().apply {
+                // 拖拽让位时“上下带动画”更柔和。
+                moveDuration = 210L
+                addDuration = 160L
+                removeDuration = 160L
             }
-            val badgeView = TextView(this).apply {
-                text = tool.badge
-                gravity = Gravity.CENTER
-                textSize = 12f
-                paint.isFakeBoldText = true
-                setTextColor(Color.WHITE)
-                setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
-                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
-            }
-            val textCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(14)
-                }
-            }
-            textCol.addView(
-                TextView(this).apply {
-                    text = getString(tool.titleRes)
-                    textSize = 15f
-                    paint.isFakeBoldText = true
-                    setTextColor(attrColor(DesignR.attr.palTextPrimary))
-                },
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isNestedScrollingEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-            textCol.addView(
-                TextView(this).apply {
-                    text = getString(tool.descRes)
-                    textSize = 12f
-                    setTextColor(attrColor(DesignR.attr.palTextSecondary))
-                },
-            )
-            card.addView(badgeView)
-            card.addView(textCol)
-            card.addView(
-                TextView(this).apply {
-                    text = "›"
-                    textSize = 20f
-                    setTextColor(attrColor(DesignR.attr.palTextTertiary))
-                },
-            )
-            root.addView(card)
         }
+        recycler.adapter = adapter
+        LabToolDragHelper(
+            recyclerView = recycler,
+            onDragStateChanged = { dragging -> onLabDragStateChanged(dragging) },
+            onOrderChanged = { order -> onLabOrderChanged(order) },
+        )
+        root.addView(recycler)
+
         // 行情入口（不走 LabTool 枚举：smoke-07 会遍历 entries 并断言每页只有 1 个子 View，
         // 行情页需要网络与本地数据，放在枚举里会让 smoke 变脆）。由 :app 注入 opener。
         root.addView(buildMarketEntryCard())
@@ -1449,6 +1453,34 @@ class LabActivity : AppCompatActivity() {
         root.addView(outputTv)
         scroll.addView(root)
         return scroll
+    }
+
+    /**
+     * 拖拽落位：把新顺序写入 DataStore（下次进入实验室按此顺序渲染）。
+     *
+     * 同时更新内存中的 [storedLabOrder]，保证同一次会话内返回索引页时顺序一致。
+     */
+    private fun onLabOrderChanged(order: List<LabTool>) {
+        val encoded = LabToolOrdering.encode(order)
+        if (encoded == storedLabOrder) return
+        storedLabOrder = encoded
+        labToolAdapter?.isCustomOrder = encoded.isNotEmpty()
+        lifecycleScope.launch {
+            settingsRepository.setLabToolOrder(encoded)
+        }
+        // 顺序已由拖拽落位动画呈现，这里只做一次轻微的“保存成功”提示。
+        if (!reorderHintShown) {
+            reorderHintShown = true
+            Toast.makeText(this, DesignR.string.lab_reorder_saved, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** 拖拽开始 / 结束时收起或展开索引页的滚动，避免拖到边缘时页面自己乱滚。 */
+    private fun onLabDragStateChanged(dragging: Boolean) {
+        // 拖到列表边缘时由 RecyclerView 自己滚动；期间禁止外层 ScrollView 抢占触摸，
+        // 否则卡片会被“抢走”导致拖拽中断。
+        val scroll = binding.containerLabScreen.findViewById<ScrollView>(R.id.layoutLabIndexScroll)
+        scroll?.requestDisallowInterceptTouchEvent(dragging)
     }
 
     private fun attrColor(attrRes: Int): Int =

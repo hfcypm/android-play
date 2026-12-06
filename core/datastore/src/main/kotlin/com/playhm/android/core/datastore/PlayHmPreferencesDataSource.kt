@@ -24,4 +24,7 @@ interface PlayHmPreferencesDataSource {
     suspend fun setSkin(skin: AppSkin)
     suspend fun setReaderFontRatio(ratio: ReaderFontRatio)
     suspend fun setQuoteColorScheme(scheme: QuoteColorScheme)
+
+    /** 实验室列表拖拽后的顺序（`LabTool` 枚举名列表）；空列表代表默认声明顺序。 */
+    suspend fun setLabToolOrder(order: List<String>)
 }
