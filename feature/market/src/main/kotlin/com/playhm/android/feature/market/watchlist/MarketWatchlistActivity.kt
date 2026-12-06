@@ -8,19 +8,10 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.core.view.isGone
-import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.model.QuoteColorScheme
-import com.playhm.android.core.model.WatchlistStockItem
-import com.playhm.android.core.ui.ext.attachInfiniteScrollListener
 import com.playhm.android.core.ui.view.market.QuoteColors
 import com.playhm.android.core.ui.view.market.QuotePalette
 import com.playhm.android.feature.market.databinding.ActivityMarketWatchlistBinding
@@ -29,7 +20,6 @@ import com.playhm.android.feature.market.search.MarketSearchActivity
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -50,7 +40,6 @@ class MarketWatchlistActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMarketWatchlistBinding
     private val viewModel: MarketWatchlistViewModel by viewModels()
 
-    private lateinit var adapter: MarketWatchlistAdapter
     private var palette: QuotePalette = QuotePalette.default()
     private var colorScheme: QuoteColorScheme = QuoteColorScheme.RED_UP
 
@@ -78,19 +67,11 @@ class MarketWatchlistActivity : AppCompatActivity() {
             startActivity(MarketSearchActivity.createIntent(this))
         }
         binding.btnWatchlistRefresh.setOnClickListener { viewModel.refresh() }
-        binding.btnWatchlistEmptyCta.setOnClickListener {
-            startActivity(MarketSearchActivity.createIntent(this))
-        }
 
-        setupList()
-        binding.swipeWatchlist.setColorSchemeColors(palette.accentLine)
-        binding.swipeWatchlist.setOnRefreshListener { viewModel.refresh() }
-
-        observeState()
-    }
-
-    private fun setupList() {
-        adapter = MarketWatchlistAdapter(
+        // 列表逻辑集中在 WatchlistPaneView 里，与 Hub 的自选页签共用同一份实现
+        binding.watchlistPane.setPalette(palette)
+        binding.watchlistPane.bind(
+            viewModel = viewModel,
             onClick = { item ->
                 startActivity(
                     StockDetailActivity.createIntent(
@@ -100,45 +81,9 @@ class MarketWatchlistActivity : AppCompatActivity() {
                     ),
                 )
             },
-            onRemove = { item -> viewModel.remove(item) },
+            onSearch = { startActivity(MarketSearchActivity.createIntent(this)) },
         )
-        adapter.palette = palette
-        binding.rvWatchlist.layoutManager = LinearLayoutManager(this)
-        binding.rvWatchlist.adapter = adapter
-        binding.rvWatchlist.attachInfiniteScrollListener { viewModel.loadMore() }
     }
-
-    private fun observeState() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    adapter.submitList(state.items)
-
-                    binding.progressWatchlist.isVisible = state.isInitialLoading
-                    binding.panelWatchlistEmpty.isVisible = state.isEmpty
-                    binding.swipeWatchlist.isVisible = !state.isInitialLoading && !state.isEmpty
-                    if (binding.swipeWatchlist.isRefreshing != state.isRefreshing) {
-                        binding.swipeWatchlist.isRefreshing = state.isRefreshing
-                    }
-
-                    binding.tvWatchlistSubtitle.text = if (state.totalCount > 0) {
-                        getString(DesignR.string.stock_watchlist_loaded_count, state.totalCount)
-                    } else {
-                        ""
-                    }
-                    binding.tvWatchlistSubtitle.isGone = state.totalCount == 0
-
-                    // 新收藏的票会被置顶 → 滚回顶部
-                    if (state.scrollToTopSignal > lastScrollSignal) {
-                        lastScrollSignal = state.scrollToTopSignal
-                        binding.rvWatchlist.scrollToPosition(0)
-                    }
-                }
-            }
-        }
-    }
-
-    private var lastScrollSignal: Long = 0L
 
     companion object {
         fun createIntent(context: Context): Intent =

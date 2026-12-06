@@ -373,6 +373,8 @@
     <string name="skin_duanwu_desc">青竹粽香 · 艾草</string>
 
     <!-- Market / A-share quotes (docs/07-ashare-market-design.md) -->
+    <string name="market_hub_tab_market">行情</string>
+    <string name="market_hub_tab_watchlist">自选</string>
     <string name="market_hub_title">A 股行情</string>
     <string name="market_hub_subtitle">沪深京 · 板块 · 创业板 · 科创板 · 北交所</string>
     <string name="market_lab_entry_title">A 股行情</string>

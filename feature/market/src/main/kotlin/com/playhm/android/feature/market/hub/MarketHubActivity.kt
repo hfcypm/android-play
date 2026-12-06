@@ -38,7 +38,9 @@ import com.playhm.android.feature.market.MarketExtras
 import com.playhm.android.feature.market.MarketStrings
 import com.playhm.android.feature.market.board.MarketBoardActivity
 import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
-import com.playhm.android.feature.market.watchlist.MarketWatchlistActivity
+import com.playhm.android.feature.market.search.MarketSearchActivity
+import com.playhm.android.feature.market.detail.StockDetailActivity
+import com.playhm.android.feature.market.watchlist.MarketWatchlistViewModel
 import com.playhm.android.feature.market.databinding.ActivityMarketHubBinding
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -61,6 +63,9 @@ class MarketHubActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMarketHubBinding
     private val viewModel: MarketHubViewModel by viewModels()
+
+    /** 自选页签的 ViewModel：与行情 VM 并列，同一 Activity 作用域。 */
+    private val watchlistViewModel: MarketWatchlistViewModel by viewModels()
 
     private lateinit var stateController: PageStateController
     private var palette: QuotePalette = QuotePalette.default()
@@ -86,11 +91,9 @@ class MarketHubActivity : AppCompatActivity() {
         }
 
         binding.btnMarketHubBack.setOnClickListener { finish() }
-        binding.btnMarketHubRefresh.setOnClickListener { viewModel.refresh() }
+        binding.btnMarketHubRefresh.setOnClickListener { refreshActiveTab() }
         binding.btnMarketHubColorScheme.setOnClickListener { toggleColorScheme() }
-        binding.btnMarketHubWatchlist.setOnClickListener {
-            startActivity(MarketWatchlistActivity.createIntent(this))
-        }
+        setupTabBar()
         binding.swipeMarketHub.setColorSchemeColors(
             PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palAccent),
         )
@@ -116,21 +119,116 @@ class MarketHubActivity : AppCompatActivity() {
                     ""
                 }
 
+                // 状态面板（loading/error）只服务于「行情」页签：
+                // 自选页有自己的 loading / 空态，不能被行情页的错误盖住。
                 when {
+                    activeTab == TAB_WATCHLIST -> {
+                        stateController.hide()
+                    }
                     state.isLoading && state.indexes.isEmpty() && state.breadth == null -> {
-                        binding.swipeMarketHub.isVisible = false
+                        binding.swipeMarketHub.visibility = View.INVISIBLE
                         stateController.showLoading()
                     }
                     state.error != null && state.indexes.isEmpty() -> {
-                        binding.swipeMarketHub.isVisible = false
+                        binding.swipeMarketHub.visibility = View.INVISIBLE
                         stateController.showError(state.error) { viewModel.retry() }
                     }
                     else -> {
-                        binding.swipeMarketHub.isVisible = true
+                        // 用 VISIBLE 而非 isVisible=true：后者会无视当前页签强行显示
+                        binding.swipeMarketHub.visibility = View.VISIBLE
                         stateController.hide()
                     }
                 }
             }
+        }
+    }
+
+    // ── 顶部页签（行情 / 自选） ───────────────────────────────────────────────
+
+    private var activeTab = TAB_MARKET
+
+    private fun setupTabBar() {
+        binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_market))
+        binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_watchlist))
+        binding.tabBarMarketHub.onTabSelected = { index -> switchTab(index, animate = true) }
+
+        // 自选面板：列表项进个股详情，空态 CTA 进搜索
+        binding.watchlistPaneMarketHub.setPalette(palette)
+        binding.watchlistPaneMarketHub.bind(
+            viewModel = watchlistViewModel,
+            onClick = { item ->
+                startActivity(
+                    StockDetailActivity.createIntent(
+                        context = this,
+                        symbol = item.symbol,
+                        initialName = item.name.ifBlank { item.code },
+                    ),
+                )
+            },
+            onSearch = { startActivity(MarketSearchActivity.createIntent(this)) },
+        )
+
+        val initial = savedInstanceState?.getInt(KEY_ACTIVE_TAB, TAB_MARKET) ?: TAB_MARKET
+        switchTab(initial, animate = false)
+    }
+
+    /**
+     * 切换页签。
+     *
+     * 过渡：文字放大动画由 [MarketTabBar] 自己完成；页面内容在这里做
+     * 「淡入 + 轻微上移」，两者时长一致（[TAB_SWITCH_MS]），观感才是一个动作。
+     */
+    private fun switchTab(index: Int, animate: Boolean) {
+        activeTab = index
+        val showWatchlist = index == TAB_WATCHLIST
+        binding.tabBarMarketHub.select(index, animate = animate)
+
+        val incoming: View = if (showWatchlist) binding.watchlistPaneMarketHub else binding.swipeMarketHub
+        val outgoing: View = if (showWatchlist) binding.swipeMarketHub else binding.watchlistPaneMarketHub
+
+        // 刷新按钮的语义随页签变化 → 顶部工具栏只在行情页可用
+        binding.btnMarketHubColorScheme.isEnabled = !showWatchlist
+        binding.btnMarketHubColorScheme.alpha = if (showWatchlist) 0.4f else 1f
+
+        if (!animate) {
+            outgoing.visibility = View.GONE
+            incoming.visibility = View.VISIBLE
+            incoming.alpha = 1f
+            incoming.translationY = 0f
+            return
+        }
+
+        outgoing.animate().cancel()
+        incoming.animate().cancel()
+
+        // 旧页面：快速淡出（不位移，避免两层同时移动显得"跳"）
+        outgoing.animate()
+            .alpha(0f)
+            .setDuration(TAB_SWITCH_MS / 3)
+            .withEndAction {
+                // 期间用户可能又切回去了 → 只在确实轮到它隐藏时才 hide
+                if (activeTab == index) outgoing.visibility = View.GONE
+                outgoing.alpha = 1f
+            }
+            .start()
+
+        // 新页面：淡入 + 8dp 上浮归位
+        incoming.visibility = View.VISIBLE
+        incoming.alpha = 0f
+        incoming.translationY = dp(8).toFloat()
+        incoming.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(TAB_SWITCH_MS)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
+    }
+
+    /** 顶部刷新按钮：作用于当前页签。 */
+    private fun refreshActiveTab() {
+        when (activeTab) {
+            TAB_WATCHLIST -> watchlistViewModel.refresh()
+            else -> viewModel.refresh()
         }
     }
 
@@ -478,6 +576,7 @@ class MarketHubActivity : AppCompatActivity() {
         renderLimitPools(viewModel.uiState.value.limitPools)
         renderStreakLadder(viewModel.uiState.value.streakLadder)
         renderTopSectors(viewModel.uiState.value.topSectors)
+        binding.watchlistPaneMarketHub.setPalette(palette)
         buildModuleCards()
         // 配色是「立即生效但无视觉焦点变化」的操作 → 用 Toast 明确反馈当前方案
         android.widget.Toast.makeText(
@@ -498,6 +597,11 @@ class MarketHubActivity : AppCompatActivity() {
         return formatter.format(java.util.Date(millis))
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_ACTIVE_TAB, activeTab)
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::binding.isInitialized) return
@@ -511,11 +615,18 @@ class MarketHubActivity : AppCompatActivity() {
                 renderIndexes(viewModel.uiState.value.indexes)
                 renderBreadth(viewModel.uiState.value.breadth)
                 renderLimitPools(viewModel.uiState.value.limitPools)
+                // 自选面板的涨跌配色也要跟着切
+                binding.watchlistPaneMarketHub.setPalette(palette)
             }
         }
     }
 
     companion object {
+        private const val TAB_MARKET = 0
+        private const val TAB_WATCHLIST = 1
+        private const val KEY_ACTIVE_TAB = "market_hub_active_tab"
+        private const val TAB_SWITCH_MS = 260L
+
         fun createIntent(context: Context): Intent = Intent(context, MarketHubActivity::class.java)
     }
 }

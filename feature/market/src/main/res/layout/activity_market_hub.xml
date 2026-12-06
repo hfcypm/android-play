@@ -32,29 +32,12 @@
                 android:src="@drawable/ic_back"
                 app:tint="?attr/palTextPrimary" />
 
-            <TextView
-                android:id="@+id/tvMarketHubTitle"
+            <!-- 左上角文字切换（行情 / 自选）—— 选中项会放大并带 accent 下划线 -->
+            <com.playhm.android.feature.market.hub.MarketTabBar
+                android:id="@+id/tabBarMarketHub"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/market_hub_title"
-                android:textColor="?attr/palTextPrimary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btnMarketHubWatchlist"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_circle_glass_button"
-                android:contentDescription="@string/market_watchlist_title"
-                android:padding="9dp"
-                android:src="@drawable/ic_star"
-                app:tint="?attr/palTextPrimary" />
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/btnMarketHubRefresh"
@@ -78,11 +61,17 @@
                 app:tint="?attr/palTextPrimary" />
         </LinearLayout>
 
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipeMarketHub"
+        <!-- 两个页签共用一个容器：切换时只切 visibility + 淡入位移，不重建视图 -->
+        <FrameLayout
+            android:id="@+id/containerMarketHubPages"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
+
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeMarketHub"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
 
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/scrollMarketHub"
@@ -349,6 +338,14 @@
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <!-- 自选股面板（与行情面板并列，共用同一容器） -->
+            <com.playhm.android.feature.market.watchlist.WatchlistPaneView
+                android:id="@+id/watchlistPaneMarketHub"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
     <include
