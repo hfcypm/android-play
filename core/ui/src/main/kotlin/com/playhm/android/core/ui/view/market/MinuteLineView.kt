@@ -127,11 +127,15 @@ class MinuteLineView @JvmOverloads constructor(
         val (minPrice, maxPrice) = priceBounds(points)
         val span = (maxPrice - minPrice).takeIf { it > 1e-9 } ?: 1.0
 
-        fun yOf(price: Double): Float =
+        // 显式声明为函数类型：既要内部调用，也要传给 drawCrosshair。
+        // （局部 fun 不能裸名当值传递，必须 ::yOf 或先赋给函数类型变量）
+        val yOf: (Double) -> Float = { price ->
             (chartBottom - ((price - minPrice) / span * chartBottom).toFloat()).coerceIn(0f, chartBottom)
+        }
 
-        fun xOf(index: Int): Float =
+        val xOf: (Int) -> Float = { index ->
             if (points.size <= 1) 0f else contentRect.width() * index / (points.size - 1).toFloat()
+        }
 
         // 成交量最大柱（用于柱高归一化）
         val maxVolume = points.maxOfOrNull { it.volumeHand ?: 0L }?.coerceAtLeast(1L) ?: 1L
