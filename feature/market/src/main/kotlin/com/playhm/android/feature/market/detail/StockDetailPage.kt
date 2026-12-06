@@ -1,11 +1,19 @@
 package com.playhm.android.feature.market.detail
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -25,6 +33,7 @@ import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.MarketRepository
 import com.playhm.android.core.domain.repository.SettingsRepository
+import com.playhm.android.core.model.StockBookLevel
 import com.playhm.android.core.model.StockCandleBar
 import com.playhm.android.core.model.StockChartPeriod
 import com.playhm.android.core.model.StockIntradaySeries
@@ -34,6 +43,7 @@ import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.ext.launchOnStarted
 import com.playhm.android.core.ui.ext.toFriendlyMessage
 import com.playhm.android.feature.market.databinding.ActivityStockDetailBinding
+import com.playhm.android.feature.market.search.MarketSearchActivity
 import com.playhm.android.feature.market.search.WatchlistToggleEvent
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -287,7 +297,7 @@ class StockDetailActivity : AppCompatActivity() {
             viewModel.refreshAll(forceChartReload = true)
         }
         binding.btnStockDetailSearch.setOnClickListener {
-            startActivity(StockSearchActivity.createIntent(this))
+            startActivity(MarketSearchActivity.createIntent(this))
         }
         // Both top-right toolbar button and Pankou card top-right button toggle local DB watchlist
         binding.btnStockDetailWatchlist.setOnClickListener {
@@ -602,10 +612,10 @@ class StockDetailActivity : AppCompatActivity() {
 
         val isEn = resources.configuration.locales.get(0)?.language == "en"
         val asksTopDown = (5 downTo 1).map { lvl ->
-            quote.askLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.askLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
         val bidsTopDown = (1..5).map { lvl ->
-            quote.bidLevels.find { it.level == lvl } ?: OrderBookLevel(lvl, 0.0, 0L)
+            quote.bidLevels.find { it.level == lvl } ?: StockBookLevel(lvl, 0.0, 0L)
         }
 
         // Render side-by-side 2-column order book: Left = Bid 1..5 (买盘), Right = Ask 1..5 (卖盘)
@@ -650,7 +660,7 @@ class StockDetailActivity : AppCompatActivity() {
 
     private fun buildOrderBookHalfCell(
         title: String,
-        level: OrderBookLevel,
+        level: StockBookLevel,
         prevClose: Double,
         maxVol: Long,
         barColor: Int,
