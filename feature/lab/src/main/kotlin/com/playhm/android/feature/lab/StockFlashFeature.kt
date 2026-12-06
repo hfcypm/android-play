@@ -342,6 +342,7 @@ class StockFlashListActivity : AppCompatActivity() {
     }
 
     private fun setupFlashPage() {
+        val stateController = PageStateController(flashPageBinding.stateStockFlash)
         val flashAdapter = StockFlashAdapter { item ->
             startActivity(StockFlashDetailActivity.createIntent(this, item))
         }
@@ -389,11 +390,29 @@ class StockFlashListActivity : AppCompatActivity() {
                     else -> ListFooterState.HIDDEN
                 }
 
-                val showInitialSpinner = state.isInitialLoading && state.items.isEmpty()
-                val showEmptyCard = !state.isInitialLoading && state.items.isEmpty()
-                flashPageBinding.progressFlashInitial.isVisible = showInitialSpinner
-                flashPageBinding.layoutFlashEmpty.isVisible = showEmptyCard
-                flashPageBinding.rvStockFlash.isVisible = !showInitialSpinner && !showEmptyCard
+                when {
+                    state.isInitialLoading && state.items.isEmpty() -> {
+                        flashPageBinding.rvStockFlash.isVisible = false
+                        stateController.showLoading()
+                    }
+
+                    state.error != null && state.items.isEmpty() -> {
+                        flashPageBinding.rvStockFlash.isVisible = false
+                        stateController.showError(state.error) {
+                            flashViewModel.loadInitial(isPullRefresh = false)
+                        }
+                    }
+
+                    !state.isInitialLoading && state.items.isEmpty() -> {
+                        flashPageBinding.rvStockFlash.isVisible = false
+                        stateController.showEmpty()
+                    }
+
+                    else -> {
+                        flashPageBinding.rvStockFlash.isVisible = true
+                        stateController.hide()
+                    }
+                }
             }
         }
     }

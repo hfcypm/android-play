@@ -58,9 +58,11 @@ class MarketWatchlistAdapter(
             binding.tvWlChange.text = MarketFormat.pctWithArrow(item.changePercent)
 
             palette?.let { palette ->
+                // changePercent 是跨模块 public 属性，不能智能转换 → 先取到局部变量
+                val pct = item.changePercent
                 val color = when {
-                    item.changePercent == null || item.changePercent == 0.0 -> palette.flat
-                    item.changePercent > 0.0 -> palette.up
+                    pct == null || pct == 0.0 -> palette.flat
+                    pct > 0.0 -> palette.up
                     else -> palette.down
                 }
                 binding.tvWlPrice.setTextColor(color)

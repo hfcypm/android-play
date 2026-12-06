@@ -74,9 +74,11 @@ class MarketSearchAdapter(
             binding.tvSearchPct.text = MarketFormat.pctWithArrow(item.changePercent)
 
             palette?.let { palette ->
+                // 同上：跨模块属性不能智能转换
+                val pct = item.changePercent
                 val color = when {
-                    item.changePercent == null || item.changePercent == 0.0 -> palette.flat
-                    item.changePercent > 0.0 -> palette.up
+                    pct == null || pct == 0.0 -> palette.flat
+                    pct > 0.0 -> palette.up
                     else -> palette.down
                 }
                 binding.tvSearchPct.setTextColor(color)
