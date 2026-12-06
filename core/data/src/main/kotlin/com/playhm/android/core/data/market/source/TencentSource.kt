@@ -189,8 +189,15 @@ class TencentSource @Inject constructor(
         const val MAX_CODES_PER_REQUEST = 60
 
         /** 北交所（8x / 92x / 4x）腾讯不覆盖，必须只走东财。 */
+        /**
+         * 腾讯行情覆盖范围。
+         *
+         * 不支持：
+         * - 北交所 `8x / 92x / 4x`（K 线不覆盖，`qt.gtimg.cn` 还会返回僵尸报价）；
+         * - 板块指数 `BKxxxx`（腾讯的板块接口是另一套 `bkzj`，与个股 `fqkline` 不通用）。
+         */
         fun supports(code: String): Boolean =
-            !(code.startsWith("8") || code.startsWith("92") || code.startsWith("4"))
+            !(code.startsWith("8") || code.startsWith("92") || code.startsWith("4") || code.startsWith("BK"))
 
         /** `600519` → `sh600519`，`000001` → `sz000001`。 */
         fun toTxCode(code: String): String = when {

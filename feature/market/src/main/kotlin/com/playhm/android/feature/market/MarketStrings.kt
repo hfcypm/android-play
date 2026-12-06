@@ -71,6 +71,7 @@ object MarketStrings {
     fun label(context: Context, mode: ChartMode): String = context.getString(
         when (mode) {
             ChartMode.MINUTE -> DesignR.string.market_chart_mode_minute
+            ChartMode.MINUTE_5D -> DesignR.string.market_chart_mode_minute_5d
             ChartMode.KLINE -> DesignR.string.market_chart_mode_kline
         },
     )

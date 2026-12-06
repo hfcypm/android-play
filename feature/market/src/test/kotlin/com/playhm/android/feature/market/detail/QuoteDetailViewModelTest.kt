@@ -213,6 +213,45 @@ class QuoteDetailViewModelTest {
     }
 
     @Test
+    fun `five day mode requests five days of intraday data`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.minute?.days)
+
+        vm.selectChartMode(ChartMode.MINUTE_5D)
+        advanceUntilIdle()
+        // 五日分时 = 同一个 trends2 接口 + ndays=5，不是另画一种图
+        assertEquals(ChartMode.MINUTE_5D, vm.uiState.value.chartMode)
+        assertEquals(5, vm.uiState.value.minute?.days)
+        assertTrue(vm.uiState.value.chartMode.isMinuteFamily)
+        assertTrue(vm.uiState.value.minute!!.points.isNotEmpty())
+    }
+
+    @Test
+    fun `board quote hides order book and tick tabs`() = runTest(dispatcher) {
+        // 板块 secid 形如 90.BK1036：有快照/分时/K线，没有五档与逐笔
+        val vm = viewModel(secId = "90.BK1036")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isBoard)
+        assertFalse(DetailTab.ORDER_BOOK in vm.availableTabs)
+        assertFalse(DetailTab.TICKS in vm.availableTabs)
+        // 板块只有「图表」与「资金流」：两融 / 龙虎榜 / 大宗都是个股级报表
+        assertEquals(listOf(DetailTab.CHART, DetailTab.FUND_FLOW), vm.availableTabs)
+        assertFalse(DetailTab.DEPTH in vm.availableTabs)
+        assertFalse(DetailTab.MARGIN in vm.availableTabs)
+        // 板块没有「所属板块」
+        assertTrue(vm.uiState.value.sectors.isEmpty())
+    }
+
+    @Test
+    fun `stock quote keeps all depth tabs`() = runTest(dispatcher) {
+        val vm = viewModel(secId = "1.600519")
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isBoard)
+        assertEquals(DetailTab.entries.size, vm.availableTabs.size)
+    }
+
+    @Test
     fun `stock sectors are exposed as chips`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()

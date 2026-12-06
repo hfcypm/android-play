@@ -365,10 +365,11 @@ class MarketBoardActivity : AppCompatActivity() {
     }
 
     private fun openSector(sector: SectorRow) {
-        // 板块详情 = 该板块的成分股榜单（新开一个 board 页，fs = b:BKxxxx），
-        // 而不是塞进个股详情页——板块没有「五档/逐笔」，复用详情页会产生一堆空卡片。
+        // 板块详情 = 详情页的「图表部分」（快照 + 分时 + K线） + 成分股榜单。
+        // 板块的 secId 是 `90.BKxxxx`，快照/分时/K线接口都认，五档/逐笔/所属板块不认
+        // → 详情页用 isBoard 把那些卡片整块隐藏（不做假卡片）。
         startActivity(
-            MarketBoardActivity.createIntent(this, MarketModule.BOARD.key).apply {
+            StockQuoteDetailActivity.createIntent(this, sector.secId, sector.name).apply {
                 putExtra(MarketExtras.EXTRA_SECTOR_CODE, sector.code)
                 putExtra(MarketExtras.EXTRA_SECTOR_NAME, sector.name)
             },
@@ -444,6 +445,18 @@ class QuoteRowAdapter(
                 append(MarketFormat.amount(row.amountYuan))
                 row.turnoverPct?.let { append("  ").append(MarketFormat.plainPct(it)) }
             }
+            // 副行：量比 / 振幅（上游 f10 / f7，已解析进 QuoteRow，之前没展示）
+            val context = binding.root.context
+            val sub = buildList {
+                row.volumeRatio?.let {
+                    add(context.getString(DesignR.string.market_row_volume_ratio, formatRatio(it)))
+                }
+                row.amplitudePct?.let {
+                    add(context.getString(DesignR.string.market_row_amplitude, MarketFormat.plainPct(it)))
+                }
+            }
+            binding.tvQuoteExtraSub.isVisible = sub.isNotEmpty()
+            binding.tvQuoteExtraSub.text = sub.joinToString("  ")
             val tag = row.tags.firstOrNull()
             binding.tvQuoteTag.isVisible = tag != null
             binding.tvQuoteTag.text = tag.orEmpty()
@@ -506,6 +519,16 @@ class SectorRowAdapter(
                     append(MarketFormat.signedAmount(it))
                 }
             }
+            // 副行：换手率 + 涨跌家数（板块行有 f104/f105）
+            val sectorSub = buildString {
+                row.turnoverPct?.let { append(MarketFormat.plainPct(it)) }
+                if (row.upCount != null && row.downCount != null) {
+                    if (isNotEmpty()) append("  ")
+                    append("↑").append(row.upCount).append(" ↓").append(row.downCount)
+                }
+            }
+            binding.tvQuoteExtraSub.isVisible = sectorSub.isNotEmpty()
+            binding.tvQuoteExtraSub.text = sectorSub
             binding.tvQuoteExtra.setTextColor(
                 if ((row.fundFlowYuan ?: 0.0) >= 0) palette.up else palette.down,
             )
@@ -523,3 +546,7 @@ class SectorRowAdapter(
         }
     }
 }
+
+/** 量比保留 2 位小数（null 由调用方先行过滤）。 */
+private fun formatRatio(value: Double): String =
+    String.format(java.util.Locale.CHINA, "%.2f", value)

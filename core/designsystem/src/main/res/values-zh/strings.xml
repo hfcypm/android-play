@@ -419,4 +419,17 @@
     <string name="market_fund_large">大单</string>
     <string name="market_fund_medium">中单</string>
     <string name="market_fund_small">小单</string>
+    <string name="market_streak_title">连板梯队</string>
+    <string name="market_streak_summary">%1$d 只连板 · 最高 %2$d 板</string>
+    <string name="market_streak_tier">%1$d板 %2$d只</string>
+    <string name="market_sector_rank_title">领涨板块</string>
+    <string name="market_sector_rank_empty">暂无板块数据</string>
+    <string name="market_hub_amount_label">两市成交额</string>
+    <string name="market_metric_limit_up">涨停价</string>
+    <string name="market_metric_limit_down">跌停价</string>
+    <string name="market_metric_float_cap">流通市值</string>
+    <string name="market_row_volume_ratio">量 %1$s</string>
+    <string name="market_row_amplitude">振 %1$s</string>
+    <string name="market_chart_mode_minute_5d">五日</string>
+    <string name="market_sector_constituents">成分股</string>
 </resources>

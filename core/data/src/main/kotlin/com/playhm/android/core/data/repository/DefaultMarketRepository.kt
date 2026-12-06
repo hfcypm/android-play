@@ -1,5 +1,6 @@
 package com.playhm.android.core.data.repository
 
+import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
 import com.playhm.android.core.common.result.map
 import com.playhm.android.core.data.cache.PublicCacheCoordinator
@@ -16,13 +17,14 @@ import com.playhm.android.core.model.market.CandleSeries
 import com.playhm.android.core.model.market.FundFlow
 import com.playhm.android.core.model.market.IndexQuote
 import com.playhm.android.core.model.market.KPeriod
-import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.model.market.LimitPools
 import com.playhm.android.core.model.market.MarginSeries
 import com.playhm.android.core.model.market.MarketBreadth
+import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.model.market.MarketModule
 import com.playhm.android.core.model.market.MarketSort
 import com.playhm.android.core.model.market.MinuteSeries
+import com.playhm.android.core.model.market.StreakLadder
 import com.playhm.android.core.model.market.OrderBook
 import com.playhm.android.core.model.market.QuotePage
 import com.playhm.android.core.model.market.QuoteRow
@@ -122,15 +124,27 @@ class DefaultMarketRepository @Inject constructor(
             forceRefresh = forceRefresh,
             serializer = QuoteSnapshot.serializer(),
             networkFetch = {
-                route(MarketCapability.QUOTE_SNAPSHOT, primary = { eastMoney.stockSnapshot(secId) }) {
-                    // 腾讯快照对北交所是僵尸报价（直接抛错更诚实，别让用户看到 0.00）
-                    tencent.snapshot(code)
+                // 板块指数必须走 fltt=1 的取法（价格/涨跌幅是放大 100 倍的整数），
+                // 用个股路径会得到 168200 这种假价格。
+                val isBoard = isBoardSecId(secId)
+                route(
+                    MarketCapability.QUOTE_SNAPSHOT,
+                    primary = {
+                        if (isBoard) eastMoney.sectorSnapshot(secId) else eastMoney.stockSnapshot(secId)
+                    },
+                ) {
+                    // 腾讯快照对北交所是僵尸报价（直接抛错更诚实，别让用户看到 0.00）；
+                    // 板块指数腾讯也不支持
+                    if (isBoard) throw WanError.parse("腾讯无板块快照") else tencent.snapshot(code)
                 }
             },
             mapper = { it },
         )
         return cached.map { snapshot ->
             if (snapshot.limitUp != null && snapshot.limitDown != null) {
+                snapshot
+            } else if (isBoardSecId(secId)) {
+                // 板块指数（90.BKxxxx）没有涨跌停概念，别按股票口径硬算一个假涨停价
                 snapshot
             } else {
                 // 东财 stock/get 不返回涨跌停价 → 用昨收 + 板块幅度本地算（§4.4）
@@ -167,9 +181,11 @@ class DefaultMarketRepository @Inject constructor(
             forceRefresh = forceRefresh,
             serializer = MinuteSeries.serializer(),
             networkFetch = {
-                route(MarketCapability.MINUTE, primary = { eastMoney.minuteSeries(secId, days) }) {
-                    tencent.minute(secId.substringAfter('.'))
+                // 腾讯分时不认板块代码（90.BKxxxx）→ 板块只走东财
+                val fallback = if (isBoardSecId(secId)) null else {
+                    { tencent.minute(secId.substringAfter('.')) }
                 }
+                route(MarketCapability.MINUTE, primary = { eastMoney.minuteSeries(secId, days) }, fallback = fallback)
             },
             mapper = { it },
         )
@@ -230,7 +246,30 @@ class DefaultMarketRepository @Inject constructor(
             },
             mapper = { it },
         )
-        return result
+        // 涨跌分布接口只给分桶，涨跌停/炸板/连板都在「涨停池」里 → 合并一次。
+        // 涨停池自己有缓存（同 TTL），所以这不会带来额外请求。
+        return result.map { breadth -> breadth.mergedWith(getLimitPools(forceRefresh = false)) }
+    }
+
+    /**
+     * 把涨停池统计合并进涨跌分布。
+     *
+     * `getTopicZDFenBu` 只返回 `fenbu`（涨跌幅分桶），**没有**涨停家数 / 炸板数 / 连板数，
+     * 而这三项在 `getTopicZTPool` / `getTopicDTPool` / `getTopicZBPool` 里。
+     * 因此 UI 之前显示「涨停 0 家」是取数口径问题，不是渲染问题。
+     */
+    private fun MarketBreadth.mergedWith(pools: AppResult<LimitPools>): MarketBreadth {
+        val data = (pools as? AppResult.Success)?.data ?: return this
+        val ladder = StreakLadder.of(data.limitUp)
+        return copy(
+            limitUpCount = data.limitUp.size,
+            limitDownCount = data.limitDown.size,
+            brokenLimitCount = data.broken.size,
+            maxStreakBoards = ladder.maxBoards,
+            maxStreakName = ladder.maxBoardsName,
+            // 分桶口径是「全市场」，涨停池也是全市场，两边口径一致，可直接覆盖
+            limitLadder = ladder,
+        )
     }
 
     /**
@@ -367,6 +406,10 @@ class DefaultMarketRepository @Inject constructor(
     private fun isTradingNow(): Boolean = TradingCalendar.isContinuousTrading()
 
     /** 涨跌幅上限：科创板/创业板 20、北交所 30、其余 10（ST 特殊，忽略）。 */
+    /** 板块指数 `secid`（`90.BK1036` 这类）—— 没有涨跌停限制。 */
+    private fun isBoardSecId(secId: String): Boolean =
+        secId.startsWith("90.") || secId.substringAfter('.').startsWith("BK")
+
     private fun limitPctOf(code: String): Int = when {
         code.startsWith("688") || code.startsWith("689") -> 20
         code.startsWith("300") || code.startsWith("301") -> 20
@@ -411,6 +454,8 @@ class DefaultMarketRepository @Inject constructor(
                 maxStreakBoards = 0,
                 maxStreakName = null,
                 local = true,
+                // 本地聚合只有「涨跌幅」，没有连板数 → 梯队留空，UI 整块隐藏
+                limitLadder = StreakLadder(),
             )
         }
 

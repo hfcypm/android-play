@@ -58,6 +58,7 @@ import com.playhm.android.core.model.market.QuoteRow
 import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.SectorKind
 import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.StreakLadder
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TickSide
 import com.playhm.android.core.model.UserSettings
@@ -693,6 +694,7 @@ internal object DefaultBreadthCalculator {
             maxStreakBoards = 0,
             maxStreakName = null,
             local = true,
+            limitLadder = StreakLadder(),
         )
     }
 }

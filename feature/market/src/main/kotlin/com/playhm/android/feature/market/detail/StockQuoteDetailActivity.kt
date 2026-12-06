@@ -25,6 +25,7 @@ import com.playhm.android.core.model.market.Adjust
 import com.playhm.android.core.model.market.ChartMode
 import com.playhm.android.core.model.market.KPeriod
 import com.playhm.android.core.model.market.MarketFormat
+import com.playhm.android.core.model.market.MarketModule
 import com.playhm.android.core.model.market.OrderBook
 import com.playhm.android.core.model.market.OrderBookLevel
 import com.playhm.android.core.model.market.QuoteSnapshot
@@ -95,6 +96,16 @@ class StockQuoteDetailActivity : AppCompatActivity() {
             viewModel.loadChart(forceRefresh = true)
         }
         binding.btnQuoteDetailColorScheme.setOnClickListener { toggleColorScheme() }
+        // 板块专属：从板块详情跳成分股榜单。个股时这个按钮一直是 gone。
+        binding.btnQuoteDetailConstituents.setOnClickListener {
+            val state = viewModel.uiState.value
+            startActivity(
+                MarketBoardActivity.createIntent(this, MarketModule.BOARD.key).apply {
+                    putExtra(MarketExtras.EXTRA_SECTOR_CODE, state.code)
+                    putExtra(MarketExtras.EXTRA_SECTOR_NAME, state.name)
+                },
+            )
+        }
 
         stateController = PageStateController(binding.stateQuoteDetail)
         stateController.hide()
@@ -119,8 +130,11 @@ class StockQuoteDetailActivity : AppCompatActivity() {
     }
 
     private fun setupDepthTabs() {
+        // 板块指数没有盘口/逐笔 → 这两个页签直接不出现（不是禁用，是隐藏）
+        val tabs = viewModel.availableTabs
+        binding.tabsQuoteDetailDepth.isVisible = tabs.size > 1
         binding.tabsQuoteDetailDepth.setSegments(
-            segments = DetailTab.entries.map { SegmentedTabsView.Segment(it, getString(it.titleRes)) },
+            segments = tabs.map { SegmentedTabsView.Segment(it, getString(it.titleRes)) },
             selectedKey = DetailTab.CHART,
         ) { tab ->
             viewModel.selectTab(tab)
@@ -164,6 +178,7 @@ class StockQuoteDetailActivity : AppCompatActivity() {
     private fun render(state: QuoteDetailUiState) {
         // 标题
         binding.tvQuoteDetailTitle.text = if (state.name.isBlank()) state.code else "${state.name} ${state.code}"
+        binding.btnQuoteDetailConstituents.isVisible = state.isBoard
 
         // 报价头
         val snapshot = state.snapshot
@@ -179,11 +194,12 @@ class StockQuoteDetailActivity : AppCompatActivity() {
         }
 
         // 图表
-        binding.viewQuoteMinute.isVisible = state.chartMode == ChartMode.MINUTE
+        // 分时 / 五日分时共用 MinuteLineView（同一接口，只是 ndays 不同）
+        binding.viewQuoteMinute.isVisible = state.chartMode.isMinuteFamily
         binding.viewQuoteKline.isVisible = state.chartMode == ChartMode.KLINE
         binding.scrollQuotePeriods.isVisible = state.chartMode == ChartMode.KLINE
         binding.tabsQuoteChartMode.selectKey(state.chartMode)
-        if (state.chartMode == ChartMode.MINUTE) {
+        if (state.chartMode.isMinuteFamily) {
             val series = state.minute
             if (series != null) {
                 val rangePct = computeMinuteRangePct(series.prevClose, series.points.mapNotNull { it.price })
@@ -200,11 +216,12 @@ class StockQuoteDetailActivity : AppCompatActivity() {
         }
 
         // 深度区
-        binding.cardQuoteOrderBook.isVisible = state.selectedTab == DetailTab.ORDER_BOOK
-        binding.cardQuoteTicks.isVisible = state.selectedTab == DetailTab.TICKS
-        binding.cardQuoteFundFlow.isVisible = state.selectedTab == DetailTab.FUND_FLOW
-        binding.cardQuoteBillboard.isVisible = state.selectedTab == DetailTab.DEPTH
-        binding.cardQuoteMargin.isVisible = state.selectedTab == DetailTab.MARGIN
+        val tabs = viewModel.availableTabs
+        binding.cardQuoteOrderBook.isVisible = state.selectedTab == DetailTab.ORDER_BOOK && !state.isBoard
+        binding.cardQuoteTicks.isVisible = state.selectedTab == DetailTab.TICKS && !state.isBoard
+        binding.cardQuoteFundFlow.isVisible = state.selectedTab == DetailTab.FUND_FLOW && DetailTab.FUND_FLOW in tabs
+        binding.cardQuoteBillboard.isVisible = state.selectedTab == DetailTab.DEPTH && DetailTab.DEPTH in tabs
+        binding.cardQuoteMargin.isVisible = state.selectedTab == DetailTab.MARGIN && DetailTab.MARGIN in tabs
         binding.tabsQuoteDetailDepth.selectKey(state.selectedTab)
         binding.tvQuoteDepthLoading.isVisible = state.depthLoading
 
@@ -223,7 +240,7 @@ class StockQuoteDetailActivity : AppCompatActivity() {
         renderMargin(state)
 
         // 板块 chips
-        binding.tvQuoteSectorsTitle.isVisible = state.sectors.isNotEmpty()
+        binding.tvQuoteSectorsTitle.isVisible = state.sectors.isNotEmpty() && !state.isBoard
         renderSectorChips(state)
     }
 
@@ -266,6 +283,11 @@ class StockQuoteDetailActivity : AppCompatActivity() {
             getString(DesignR.string.market_metric_pe) to (snapshot.peTtm?.let { String.format(java.util.Locale.CHINA, "%.2f", it) } ?: "--"),
             getString(DesignR.string.market_metric_pb) to (snapshot.pb?.let { String.format(java.util.Locale.CHINA, "%.2f", it) } ?: "--"),
             getString(DesignR.string.market_metric_market_cap) to MarketFormat.amount(snapshot.totalMarketCapYuan),
+            getString(DesignR.string.market_metric_float_cap) to MarketFormat.amount(snapshot.floatMarketCapYuan),
+            // 涨跌停价：东财 stock/get 不返回，由仓库层用昨收 × 板块幅度本地算出（§4.4）。
+            // 停牌 / 无昨收时为 null → 显示 "--"，不隐藏格子（保持 12 格网格对齐）。
+            getString(DesignR.string.market_metric_limit_up) to MarketFormat.price(snapshot.limitUp),
+            getString(DesignR.string.market_metric_limit_down) to MarketFormat.price(snapshot.limitDown),
         )
         items.forEach { (label, value) ->
             grid.addView(createMetricCell(label, value))

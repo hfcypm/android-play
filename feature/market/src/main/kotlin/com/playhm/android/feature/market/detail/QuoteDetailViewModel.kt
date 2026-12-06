@@ -79,6 +79,13 @@ data class QuoteDetailUiState(
     /** 深度区是否已加载过（避免每次切页签都请求） */
     val loadedTabs: Set<DetailTab> = emptySet(),
     val lastTickRefreshAtMillis: Long = 0L,
+    /**
+     * 本页是不是板块指数（`90.BKxxxx`）。
+     *
+     * 板块**没有**五档盘口、逐笔成交、所属板块 —— 这些接口对 `90.BK` 会返回空或报错。
+     * UI 据此把对应页签整块隐藏，而不是留一张永远空的卡片。
+     */
+    val isBoard: Boolean = false,
 )
 
 /**
@@ -103,9 +110,25 @@ class QuoteDetailViewModel @Inject constructor(
             secId = secId,
             code = secId.substringAfter('.'),
             name = initialName,
+            isBoard = secId.startsWith("90.") || secId.substringAfter('.').startsWith("BK"),
         ),
     )
     val uiState: StateFlow<QuoteDetailUiState> = _uiState.asStateFlow()
+
+    /**
+     * 当前标的实际可用的深度页签。
+     *
+     * 板块指数（`90.BKxxxx`）只有图表与资金流：
+     * - ❌ 盘口 / 逐笔：`stock/get` 与 `details/get` 对板块返回空；
+     * - ❌ 两融 / 龙虎榜 / 大宗：都是「个股级」报表（`RPTA_WEB_RZRQ_GGMX` 等），板块没有；
+     * - ✅ 资金流：`fflow/daykline` 对板块有效（`secid=90.BK1036`）。
+     */
+    val availableTabs: List<DetailTab>
+        get() = if (_uiState.value.isBoard) {
+            listOf(DetailTab.CHART, DetailTab.FUND_FLOW)
+        } else {
+            DetailTab.entries.toList()
+        }
 
     private var pollJob: Job? = null
     private var chartJob: Job? = null
@@ -150,7 +173,7 @@ class QuoteDetailViewModel @Inject constructor(
                 delay(SNAPSHOT_POLL_MS)
                 if (com.playhm.android.core.model.market.TradingCalendar.isInSession()) {
                     loadSnapshot(forceRefresh = true)
-                    if (_uiState.value.selectedTab == DetailTab.ORDER_BOOK) {
+                    if (_uiState.value.selectedTab == DetailTab.ORDER_BOOK && !_uiState.value.isBoard) {
                         loadOrderBook()
                     }
                 }
@@ -188,8 +211,9 @@ class QuoteDetailViewModel @Inject constructor(
         chartJob?.cancel()
         _uiState.update { it.copy(isChartLoading = true, chartError = null) }
         chartJob = viewModelScope.launch {
-            if (state.chartMode == ChartMode.MINUTE) {
-                when (val result = repository.getMinuteSeries(secId, 1, forceRefresh)) {
+            if (state.chartMode.isMinuteFamily) {
+                // 分时 / 五日分时是同一个接口，只是 ndays 不同（东财原生支持 1~5）
+                when (val result = repository.getMinuteSeries(secId, state.chartMode.minuteDays, forceRefresh)) {
                     is AppResult.Success -> _uiState.update {
                         it.copy(minute = result.data, isChartLoading = false, chartError = null)
                     }
@@ -213,11 +237,14 @@ class QuoteDetailViewModel @Inject constructor(
     // ── 深度区 ───────────────────────────────────────────────────────────────
 
     fun selectTab(tab: DetailTab) {
+        // 兜底：不可用的页签（板块的盘口/逐笔/两融…）直接忽略，不发请求
+        if (tab !in availableTabs) return
         _uiState.update { it.copy(selectedTab = tab) }
         if (tab !in _uiState.value.loadedTabs) loadDepth(tab)
     }
 
     fun loadDepth(tab: DetailTab, forceRefresh: Boolean = false) {
+        if (tab !in availableTabs) return
         if (!forceRefresh && tab in _uiState.value.loadedTabs && tab != DetailTab.ORDER_BOOK) return
         depthJob?.cancel()
         _uiState.update { it.copy(depthLoading = true, depthError = null) }
@@ -283,6 +310,8 @@ class QuoteDetailViewModel @Inject constructor(
 
     /** 个股所属板块（底部 chips）。 */
     fun loadStockSectors() {
+        // 板块指数没有「所属板块」这个概念（slist/get 对 90.BK 无意义）
+        if (_uiState.value.isBoard) return
         viewModelScope.launch {
             when (val result = repository.getStockSectors(secId)) {
                 is AppResult.Success -> _uiState.update { it.copy(sectors = result.data) }

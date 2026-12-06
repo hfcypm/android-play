@@ -273,6 +273,8 @@ class MarketParserTest {
         assertThat(com.playhm.android.core.data.market.source.TencentSource.supports("830799")).isFalse()
         assertThat(com.playhm.android.core.data.market.source.TencentSource.supports("920001")).isFalse()
         assertThat(com.playhm.android.core.data.market.source.TencentSource.supports("430047")).isFalse()
+        // 板块指数走腾讯个股接口会得到 `szBK1036`（不存在的代码）→ 必须判为不支持
+        assertThat(com.playhm.android.core.data.market.source.TencentSource.supports("BK1036")).isFalse()
     }
 
     @Test
@@ -292,6 +294,37 @@ class MarketParserTest {
     }
 
     // ── 交易时段 ─────────────────────────────────────────────────────────────
+
+    // ── 快照（个股 / 板块）────────────────────────────────────────────────────
+
+    @Test
+    fun `parseEmSnapshot reads stock fields without scaling`() {
+        val obj = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"f12":"600519","f14":"贵州茅台","f43":1682.1,"f60":1670.0,"f46":1675.0,
+               "f44":1695.0,"f45":1660.5,"f169":12.1,"f170":0.72,"f47":28000,"f48":4700000000,
+               "f168":0.36,"f171":1.2,"f50":1.05,"f162":31.4,"f167":9.8,"f116":2.1e12,"f117":2.1e12}""",
+        ) as kotlinx.serialization.json.JsonObject
+        val snap = MarketParsers.parseEmSnapshot(obj, "1.600519")
+        assertThat(snap.price).isEqualTo(1682.1)
+        assertThat(snap.prevClose).isEqualTo(1670.0)
+        assertThat(snap.amountYuan).isEqualTo(4.7e9)
+        assertThat(snap.volumeHand).isEqualTo(28_000L)
+        assertThat(snap.peTtm).isEqualTo(31.4)
+    }
+
+    @Test
+    fun `parseEmSnapshot scales price fields but never volume or amount for boards`() {
+        // 板块用 fltt=1：价格是「整数×100」，但成交额/成交量不受影响。
+        // 这条一旦回归，板块成交额会小 100 倍（10 亿显示成 1000 万）。
+        val obj = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"f12":"BK1036","f14":"半导体","f43":123456,"f170":321,"f48":89200000000,"f47":5200000}""",
+        ) as kotlinx.serialization.json.JsonObject
+        val snap = MarketParsers.parseEmSnapshot(obj, "90.BK1036", scale = 0.01)
+        assertThat(snap.price).isEqualTo(1234.56)
+        assertThat(snap.changePct).isEqualTo(3.21)
+        assertThat(snap.amountYuan).isEqualTo(8.92e10)
+        assertThat(snap.volumeHand).isEqualTo(5_200_000L)
+    }
 
     @Test
     fun `trading calendar recognises lunch break and after close`() {

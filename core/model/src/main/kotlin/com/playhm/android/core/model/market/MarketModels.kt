@@ -192,11 +192,20 @@ enum class KPeriod(val klt: Int, val titleZh: String) {
     val isMinute: Boolean get() = klt < 101
 }
 
-/** 详情页图表的两种形态（评审决策 ③：一期无缩放，仅十字光标 + 横向拖动）。 */
+/**
+ * 详情页图表的形态（评审决策 ③：一期无缩放，仅十字光标 + 横向拖动）。
+ *
+ * [minuteDays] > 1 表示「多日分时」——东财 `trends2/get?ndays=N` 原生支持，
+ * 不是一个独立的图表类型，只是同一条曲线的不同时间跨度，所以复用 [MinuteLineView]。
+ */
 @Serializable
-enum class ChartMode(val titleZh: String) {
+enum class ChartMode(val titleZh: String, val minuteDays: Int = 1) {
     MINUTE("分时"),
+    MINUTE_5D("五日", minuteDays = 5),
     KLINE("K线"),
+    ;
+
+    val isMinuteFamily: Boolean get() = minuteDays >= 1 && this != KLINE
 }
 
 /** 复权方式（`fqt`）：0 不复权 / 1 前复权 / 2 后复权。 */
@@ -409,11 +418,65 @@ data class MarketBreadth(
     val maxStreakName: String?,
     /** true = 本地从列表聚合（京市），false = 上游全市场口径 */
     val local: Boolean = false,
+    /**
+     * 连板梯队明细（由涨停池 `lbc` 聚合）。
+     * 为空表示当天没有 2 板以上的股票，或上游没取到 —— UI 据此整块隐藏。
+     */
+    val limitLadder: StreakLadder = StreakLadder(),
 ) {
     val totalCount: Int get() = upCount + downCount + flatCount
 
     val upRatioPct: Double
         get() = if (totalCount <= 0) 0.0 else upCount * 100.0 / totalCount
+}
+
+/**
+ * 连板梯队的聚合结果（由涨停池 `getTopicZTPool` 的 `lbc` 字段本地聚合）。
+ *
+ * 上游**没有**「最高几板」这个指标，只有逐只的连板数，所以必须自己数。
+ * [tiers] 按板数从高到低排序，便于直接渲染成「5板 1只 / 4板 3只 / …」。
+ */
+@Serializable
+data class StreakTier(val boards: Int, val count: Int)
+
+@Serializable
+data class StreakLadder(
+    /** 最高连板数；0 表示今天没有连板股 */
+    val maxBoards: Int = 0,
+    /** 最高板那只的名字（同板数取成交额最大的一只） */
+    val maxBoardsName: String? = null,
+    /** 连板 ≥2 的股票总数 */
+    val streakingCount: Int = 0,
+    /** 2 板 ~ 最高板，按板数降序 */
+    val tiers: List<StreakTier> = emptyList(),
+) {
+    val isEmpty: Boolean get() = maxBoards <= 0
+
+    companion object {
+        /**
+         * 从涨停池聚合连板梯队。
+         *
+         * 规则（与同花顺/东财口径一致）：
+         * - 只统计 `streak >= 2` 的（首板不算「连板」）；
+         * - [LimitUpItem.streak] 缺失时上游解析已兜底为 1，因此不会被算进来；
+         * - 同名同板数时优先保留成交额更大的那条（这里没有成交额字段，用池内顺序即可）。
+         */
+        fun of(limitUp: List<LimitUpItem>): StreakLadder {
+            val streaking = limitUp.filter { it.streak >= 2 }
+            if (streaking.isEmpty()) return StreakLadder()
+            val byBoards = streaking.groupBy { it.streak }
+            val tiers = byBoards.entries
+                .sortedByDescending { it.key }
+                .map { StreakTier(boards = it.key, count = it.value.size) }
+            val top = streaking.maxByOrNull { it.streak }
+            return StreakLadder(
+                maxBoards = top?.streak ?: 0,
+                maxBoardsName = top?.name,
+                streakingCount = streaking.size,
+                tiers = tiers,
+            )
+        }
+    }
 }
 
 /** 涨跌停/炸板池里的一只。 */

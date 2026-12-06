@@ -8,7 +8,6 @@ import com.playhm.android.core.data.market.asBool
 import com.playhm.android.core.data.market.asDoubleOrNull
 import com.playhm.android.core.data.market.asTextOrEmpty
 import com.playhm.android.core.data.market.asTextOrNull
-import com.playhm.android.core.data.market.epochSecondsToMillis
 import com.playhm.android.core.data.market.long
 import com.playhm.android.core.data.market.num
 import com.playhm.android.core.data.market.str
@@ -354,6 +353,8 @@ class EastMoneySource @Inject constructor(
             upCount = up,
             downCount = down,
             flatCount = flat,
+            // 涨跌停数 / 炸板数 / 连板梯队都不在 getTopicZDFenBu 里（它只给分桶），
+            // 由仓库层用涨停池补齐 —— 见 DefaultMarketRepository.getBreadth。
             limitUpCount = 0,
             limitDownCount = 0,
             brokenLimitCount = 0,
@@ -526,34 +527,12 @@ class EastMoneySource @Inject constructor(
         )
     }
 
-    private fun JsonObject.toSnapshot(secId: String, fallbackName: String, scale: Double = 1.0): QuoteSnapshot {
-        val code = text("f12")
-        fun value(key: String): Double? = num(key)?.let { it * scale }
-        return QuoteSnapshot(
-            secId = secId,
-            code = code,
-            name = text("f14").ifBlank { fallbackName },
-            price = value("f43") ?: value("f2"),
-            prevClose = value("f60") ?: value("f18"),
-            open = value("f46") ?: value("f17"),
-            high = value("f44") ?: value("f15"),
-            low = value("f45") ?: value("f16"),
-            changeAmount = value("f169") ?: value("f4"),
-            changePct = value("f170") ?: value("f3"),
-            volumeHand = num("f47")?.toLong() ?: num("f5")?.toLong(),
-            amountYuan = value("f48") ?: value("f6"),
-            turnoverPct = value("f168") ?: value("f8"),
-            amplitudePct = value("f171") ?: value("f7"),
-            volumeRatio = value("f50") ?: value("f10"),
-            peTtm = num("f162")?.let { if (scale == 1.0) it else it * scale } ?: num("f115"),
-            pb = num("f167")?.let { if (scale == 1.0) it else it * scale } ?: num("f23"),
-            totalMarketCapYuan = value("f116") ?: value("f20"),
-            floatMarketCapYuan = value("f117") ?: value("f21"),
-            limitUp = null,
-            limitDown = null,
-            updatedAtMillis = epochSecondsToMillis("f124", System.currentTimeMillis()),
-        )
-    }
+    /**
+     * 个股 / 板块快照。板块用 `fltt=1` → [scale] = 0.01（价格类字段要 ÷100，量额不缩放）。
+     * 解析实现见 [MarketParsers.parseEmSnapshot]。
+     */
+    private fun JsonObject.toSnapshot(secId: String, fallbackName: String, scale: Double = 1.0): QuoteSnapshot =
+        MarketParsers.parseEmSnapshot(this, secId, fallbackName, scale)
 
     /** `ulist` 的返回里没有 secid，用「市场号 + 代码」反查时保留请求前缀（北交所是 0.x 而不是 1.x）。 */
     private fun secIdOf(market: Int?, code: String, requested: List<String> = emptyList()): String {

@@ -69,12 +69,27 @@
         android:gravity="end"
         android:textSize="13sp" />
 
-    <TextView
-        android:id="@+id/tvQuoteExtra"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1.5"
         android:gravity="end"
-        android:textColor="?attr/palTextSecondary"
-        android:textSize="12sp" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvQuoteExtra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textColor="?attr/palTextSecondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvQuoteExtraSub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textColor="?attr/palTextTertiary"
+            android:textSize="10sp" />
+    </LinearLayout>
 </LinearLayout>

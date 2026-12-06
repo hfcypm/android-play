@@ -105,7 +105,9 @@ class MarketBoardViewModel @Inject constructor(
     val indexSnapshot: StateFlow<com.playhm.android.core.model.market.IndexQuote?> = _indexSnapshot.asStateFlow()
 
     init {
-        if (!isSectorDetail) loadIndexSnapshot()
+        // 板块模块不展示「指数摘要」——它与板块列表无关，放一个上证指数在上头会误导。
+        // 需要指数的人从 Hub 的指数条进。
+        if (!isSectorDetail && module != MarketModule.BOARD) loadIndexSnapshot()
         if (isSectorDetail) {
             loadSectorConstituents(forceRefresh = false)
         } else if (module == MarketModule.BOARD) {

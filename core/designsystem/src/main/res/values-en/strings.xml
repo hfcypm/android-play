@@ -419,4 +419,17 @@
     <string name="market_fund_large">L</string>
     <string name="market_fund_medium">M</string>
     <string name="market_fund_small">S</string>
+    <string name="market_streak_title">Streak ladder</string>
+    <string name="market_streak_summary">%1$d streaking · max %2$d</string>
+    <string name="market_streak_tier">%1$dB %2$d</string>
+    <string name="market_sector_rank_title">Top sectors</string>
+    <string name="market_sector_rank_empty">No sector data</string>
+    <string name="market_hub_amount_label">Turnover</string>
+    <string name="market_metric_limit_up">Limit up</string>
+    <string name="market_metric_limit_down">Limit down</string>
+    <string name="market_metric_float_cap">Float cap</string>
+    <string name="market_row_volume_ratio">Vol %1$s</string>
+    <string name="market_row_amplitude">Amp %1$s</string>
+    <string name="market_chart_mode_minute_5d">5D</string>
+    <string name="market_sector_constituents">Constituents</string>
 </resources>

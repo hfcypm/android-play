@@ -21,17 +21,23 @@ import com.playhm.android.core.designsystem.R as DesignR
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager
 import com.playhm.android.core.domain.repository.SettingsRepository
 import com.playhm.android.core.model.QuoteColorScheme
+import com.playhm.android.core.model.market.Exchange
 import com.playhm.android.core.model.market.IndexQuote
+import com.playhm.android.core.model.market.LimitPools
 import com.playhm.android.core.model.market.MarketBreadth
 import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.model.market.MarketModule
+import com.playhm.android.core.model.market.SectorRow
+import com.playhm.android.core.model.market.StreakLadder
 import com.playhm.android.core.ui.ext.dp
 import com.playhm.android.core.ui.ext.launchOnStarted
 import com.playhm.android.core.ui.view.PageStateController
 import com.playhm.android.core.ui.view.market.QuoteColors
 import com.playhm.android.core.ui.view.market.QuotePalette
+import com.playhm.android.feature.market.MarketExtras
 import com.playhm.android.feature.market.MarketStrings
 import com.playhm.android.feature.market.board.MarketBoardActivity
+import com.playhm.android.feature.market.detail.StockQuoteDetailActivity
 import com.playhm.android.feature.market.databinding.ActivityMarketHubBinding
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -95,8 +101,11 @@ class MarketHubActivity : AppCompatActivity() {
             viewModel.uiState.collect { state ->
                 binding.swipeMarketHub.isRefreshing = state.isRefreshing
                 renderIndexes(state.indexes)
+                renderAmount(state.indexAmountYuan)
                 renderBreadth(state.breadth)
                 renderLimitPools(state.limitPools)
+                renderStreakLadder(state.streakLadder)
+                renderTopSectors(state.topSectors)
                 binding.tvMarketHubUpdatedAt.text = if (state.updatedAtMillis > 0) {
                     getString(DesignR.string.market_updated_at, formatClock(state.updatedAtMillis))
                 } else {
@@ -250,7 +259,7 @@ class MarketHubActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                startActivity(com.playhm.android.feature.market.detail.StockQuoteDetailActivity.createIntent(this@MarketHubActivity, quote.secId, quote.name))
+                startActivity(StockQuoteDetailActivity.createIntent(this@MarketHubActivity, quote.secId, quote.name))
             }
         }
         card.addView(
@@ -306,8 +315,11 @@ class MarketHubActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderLimitPools(pools: com.playhm.android.core.model.market.LimitPools?) {
-        binding.cardMarketLimitPool.isVisible = pools != null
+    private fun renderLimitPools(pools: LimitPools?) {
+        // 三个池全空 = 上游没取到（或今天真的没有）→ 整块隐藏，不显示「涨停 0 家」
+        val hasAny = pools != null &&
+            (pools.limitUp.isNotEmpty() || pools.limitDown.isNotEmpty() || pools.broken.isNotEmpty())
+        binding.cardMarketLimitPool.isVisible = hasAny
         if (pools == null) return
         binding.tvMarketLimitPoolSummary.text = getString(
             DesignR.string.market_limit_pool_summary,
@@ -329,10 +341,114 @@ class MarketHubActivity : AppCompatActivity() {
                     setTextColor(palette.up)
                     setBackgroundResource(DesignR.drawable.bg_chip_neutral)
                     setPadding(dp(8), dp(4), dp(8), dp(4))
+                    isClickable = true
+                    isFocusable = true
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                     ).apply { marginEnd = dp(6) }
+                    // 池里只有 code，没有 secid → 用交易所规则补市场号
+                    setOnClickListener {
+                        val secId = "${Exchange.marketPrefixOf(item.code)}.${item.code}"
+                        startActivity(
+                            StockQuoteDetailActivity
+                                .createIntent(this@MarketHubActivity, secId, item.name),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /** 两市成交额；拿不到就整行隐藏（不留「--」占位）。 */
+    private fun renderAmount(amountYuan: Double?) {
+        binding.cardMarketAmount.isVisible = amountYuan != null && amountYuan > 0
+        if (amountYuan == null) return
+        binding.tvMarketHubAmount.text = MarketFormat.amount(amountYuan)
+    }
+
+    /**
+     * 连板梯队。
+     *
+     * 数据来自涨停池的 `lbc` 聚合（[com.playhm.android.core.model.market.StreakLadder]）。
+     * **没有 2 板以上的股票时整块隐藏**——显示「最高 0 板」比不显示更糟。
+     */
+    private fun renderStreakLadder(ladder: StreakLadder) {
+        binding.cardMarketStreak.isVisible = !ladder.isEmpty
+        if (ladder.isEmpty) return
+        binding.tvMarketStreakSummary.text = getString(
+            DesignR.string.market_streak_summary,
+            ladder.streakingCount,
+            ladder.maxBoards,
+        )
+        val row = binding.rowMarketStreakTiers
+        row.removeAllViews()
+        // 最高板那只单独做一个强调 chip，后面跟各档分布
+        ladder.maxBoardsName?.let { name ->
+            row.addView(
+                TextView(this).apply {
+                    text = getString(DesignR.string.market_streak_boards, name, ladder.maxBoards)
+                    textSize = 11f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(0xFFFFFFFF.toInt())
+                    setBackgroundResource(DesignR.drawable.bg_accent_pill_button)
+                    setPadding(dp(9), dp(4), dp(9), dp(4))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(6) }
+                },
+            )
+        }
+        ladder.tiers.forEach { tier ->
+            row.addView(
+                TextView(this).apply {
+                    text = getString(DesignR.string.market_streak_tier, tier.boards, tier.count)
+                    textSize = 10.5f
+                    setTextColor(PlayHmThemeManager.resolveAttrColor(this@MarketHubActivity, DesignR.attr.palTextSecondary))
+                    setBackgroundResource(DesignR.drawable.bg_chip_neutral)
+                    setPadding(dp(7), dp(3), dp(7), dp(3))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(5) }
+                },
+            )
+        }
+    }
+
+    /** 领涨板块 Top 5；拿不到就整块隐藏。点击进该板块的成分股榜单。 */
+    private fun renderTopSectors(sectors: List<SectorRow>) {
+        binding.cardMarketSectorRank.isVisible = sectors.isNotEmpty()
+        val row = binding.rowMarketSectorRank
+        row.removeAllViews()
+        if (sectors.isEmpty()) return
+        sectors.forEach { sector ->
+            row.addView(
+                TextView(this).apply {
+                    text = buildString {
+                        append(sector.name)
+                        append("  ")
+                        append(MarketFormat.pct(sector.changePct))
+                    }
+                    textSize = 11f
+                    setTextColor(palette.forChange(sector.changePct))
+                    setBackgroundResource(DesignR.drawable.bg_quote_chip)
+                    setPadding(dp(9), dp(5), dp(9), dp(5))
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(6) }
+                    setOnClickListener {
+                        startActivity(
+                            MarketBoardActivity.createIntent(this@MarketHubActivity, MarketModule.BOARD.key).apply {
+                                putExtra(MarketExtras.EXTRA_SECTOR_CODE, sector.code)
+                                putExtra(MarketExtras.EXTRA_SECTOR_NAME, sector.name)
+                            },
+                        )
+                    }
                 },
             )
         }
@@ -356,6 +472,8 @@ class MarketHubActivity : AppCompatActivity() {
         renderIndexes(viewModel.uiState.value.indexes)
         renderBreadth(viewModel.uiState.value.breadth)
         renderLimitPools(viewModel.uiState.value.limitPools)
+        renderStreakLadder(viewModel.uiState.value.streakLadder)
+        renderTopSectors(viewModel.uiState.value.topSectors)
         buildModuleCards()
         // 配色是「立即生效但无视觉焦点变化」的操作 → 用 Toast 明确反馈当前方案
         android.widget.Toast.makeText(

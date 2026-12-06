@@ -1,5 +1,8 @@
 package com.playhm.android.core.data.market.source
 
+import com.playhm.android.core.data.market.epochSecondsToMillis
+import com.playhm.android.core.data.market.num
+import com.playhm.android.core.data.market.text
 import com.playhm.android.core.model.market.Candle
 import com.playhm.android.core.model.market.MinutePoint
 import com.playhm.android.core.model.market.QuoteSnapshot
@@ -216,4 +219,45 @@ internal object MarketParsers {
 
     /** 至少要能取到下标 48（跌停价），否则字段顺序不可信。 */
     private const val MIN_TENCENT_FIELDS = 49
+    /**
+     * 个股 / 板块快照（`push2/api/qt/stock/get`）。
+     *
+     * @param scale 板块用 `fltt=1` 时会返回「整数×100」，价格类字段要乘 0.01 还原。
+     *   ⚠️ **成交量 `f47` / 成交额 `f48` 不受 `fltt` 影响**，不乘 scale；
+     *   否则板块成交额会小 100 倍（10 亿显示成 1000 万）。
+     */
+    fun parseEmSnapshot(
+        obj: JsonObject,
+        secId: String,
+        fallbackName: String = "",
+        scale: Double = 1.0,
+    ): QuoteSnapshot {
+        fun value(key: String): Double? = obj.num(key)?.let { it * scale }
+        fun raw(key: String): Double? = obj.num(key)
+        return QuoteSnapshot(
+            secId = secId,
+            code = obj.text("f12"),
+            name = obj.text("f14").ifBlank { fallbackName },
+            price = value("f43") ?: value("f2"),
+            prevClose = value("f60") ?: value("f18"),
+            open = value("f46") ?: value("f17"),
+            high = value("f44") ?: value("f15"),
+            low = value("f45") ?: value("f16"),
+            changeAmount = value("f169") ?: value("f4"),
+            changePct = value("f170") ?: value("f3"),
+            volumeHand = raw("f47")?.toLong() ?: raw("f5")?.toLong(),
+            amountYuan = raw("f48") ?: raw("f6"),
+            turnoverPct = value("f168") ?: value("f8"),
+            amplitudePct = value("f171") ?: value("f7"),
+            volumeRatio = value("f50") ?: value("f10"),
+            peTtm = value("f162") ?: raw("f115"),
+            pb = value("f167") ?: raw("f23"),
+            totalMarketCapYuan = value("f116") ?: value("f20"),
+            floatMarketCapYuan = value("f117") ?: value("f21"),
+            limitUp = null,
+            limitDown = null,
+            updatedAtMillis = obj.epochSecondsToMillis("f124", System.currentTimeMillis()),
+        )
+    }
+
 }
