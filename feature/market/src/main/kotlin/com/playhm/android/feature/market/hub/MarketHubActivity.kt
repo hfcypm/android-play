@@ -93,7 +93,7 @@ class MarketHubActivity : AppCompatActivity() {
         binding.btnMarketHubBack.setOnClickListener { finish() }
         binding.btnMarketHubRefresh.setOnClickListener { refreshActiveTab() }
         binding.btnMarketHubColorScheme.setOnClickListener { toggleColorScheme() }
-        setupTabBar()
+        setupTabBar(savedInstanceState)
         binding.swipeMarketHub.setColorSchemeColors(
             PlayHmThemeManager.resolveAttrColor(this, DesignR.attr.palAccent),
         )
@@ -147,7 +147,7 @@ class MarketHubActivity : AppCompatActivity() {
 
     private var activeTab = TAB_MARKET
 
-    private fun setupTabBar() {
+    private fun setupTabBar(savedInstanceState: Bundle?) {
         binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_market))
         binding.tabBarMarketHub.addTab(getString(DesignR.string.market_hub_tab_watchlist))
         binding.tabBarMarketHub.onTabSelected = { index -> switchTab(index, animate = true) }
