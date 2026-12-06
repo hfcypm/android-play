@@ -1,14 +1,16 @@
 package com.playhm.android.core.datastore
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import com.playhm.android.core.model.UserSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,28 +27,45 @@ import java.io.File
  * 直接对 `playhm_preferences` 这个 Preferences DataStore 读写真实文件，
  * 证明「拖完顺序记录本地、下次进入读回顺序」这条链路在生产实现里成立，
  * 而不是只在内存 Fake 里成立。
+ *
+ * 注意：DataStore 禁止同一文件同时存在两个活动实例，
+ * 所以“模拟杀进程重进”时必须先取消旧实例的 scope 并等它真正结束，再创建新实例。
  */
 class LabToolOrderPersistenceTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
 
+    private lateinit var storeFile: File
     private lateinit var scope: CoroutineScope
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var dataSource: DefaultPlayHmPreferencesDataSource
-    private lateinit var storeFile: File
 
     @Before
     fun setUp() {
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         storeFile = File(tempFolder.newFolder("datastore"), "playhm_preferences.preferences_pb")
-        dataStore = PreferenceDataStoreFactory.create(scope = scope) { storeFile }
-        dataSource = DefaultPlayHmPreferencesDataSource(dataStore)
+        openStore()
     }
 
     @After
     fun tearDown() {
-        scope.cancel()
+        closeStore()
+    }
+
+    private fun openStore() {
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        dataStore = PreferenceDataStoreFactory.create(scope = scope) { storeFile }
+        dataSource = DefaultPlayHmPreferencesDataSource(dataStore)
+    }
+
+    private fun closeStore() {
+        runBlocking { (scope.coroutineContext[Job] as? Job)?.cancelAndJoin() }
+    }
+
+    /** 模拟进程重启：关闭当前 DataStore（释放文件锁）后，用同一个文件新建实例。 */
+    private fun reopen() {
+        closeStore()
+        openStore()
     }
 
     @Test
@@ -57,16 +76,9 @@ class LabToolOrderPersistenceTest {
 
         assertEquals(dragged, dataSource.userSettings.first().labToolOrder)
 
-        // 模拟杀进程后重新进入 App：用同一个文件新建 DataStore 实例
-        val reopenScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        try {
-            val reopened = DefaultPlayHmPreferencesDataSource(
-                PreferenceDataStoreFactory.create(scope = reopenScope) { storeFile },
-            )
-            assertEquals(dragged, reopened.userSettings.first().labToolOrder)
-        } finally {
-            reopenScope.cancel()
-        }
+        // 重新进入 App：同一文件上的新 DataStore 实例读回同样的顺序
+        reopen()
+        assertEquals(dragged, dataSource.userSettings.first().labToolOrder)
     }
 
     @Test
