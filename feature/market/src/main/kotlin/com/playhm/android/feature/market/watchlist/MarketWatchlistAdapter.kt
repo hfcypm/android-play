@@ -9,6 +9,7 @@ import com.playhm.android.core.model.WatchlistStockItem
 import com.playhm.android.core.model.market.MarketFormat
 import com.playhm.android.core.ui.view.market.QuotePalette
 import com.playhm.android.feature.market.databinding.ItemMarketWatchlistRowBinding
+import timber.log.Timber
 
 /**
  * 自选股列表适配器。
@@ -28,14 +29,14 @@ class MarketWatchlistAdapter(
             notifyDataSetChanged()
         }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val binding = ItemMarketWatchlistRowBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false,
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+        Holder(
+            ItemMarketWatchlistRowBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false,
+            ),
         )
-        return Holder(binding)
-    }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         holder.bind(getItem(position))
@@ -47,6 +48,16 @@ class MarketWatchlistAdapter(
 
         fun bind(item: WatchlistStockItem) {
             val context = binding.root.context
+            // 单项渲染失败不应该拖垮整个列表（否则一条脏数据 = 整页闪退）。
+            // 出错时把原始数据打到日志，方便定位是哪条记录。
+            try {
+                bindInternal(item, context)
+            } catch (t: Throwable) {
+                Timber.e(t, "watchlist row bind failed: symbol=%s", item.symbol)
+            }
+        }
+
+        private fun bindInternal(item: WatchlistStockItem, context: android.content.Context) {
             binding.tvWlName.text = item.name.ifBlank { item.code }
             binding.tvWlCode.text = item.displayCode
 

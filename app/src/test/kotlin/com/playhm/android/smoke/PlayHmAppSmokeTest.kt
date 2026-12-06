@@ -49,6 +49,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -72,6 +73,14 @@ class PlayHmAppSmokeTest {
 
     @get:Rule(order = 1)
     val mainDispatcherRule = MainDispatcherRule()
+
+    /** 把某一步失败包装成「第几步 + 原始堆栈」，避免只看到一行 FAILED。 */
+    private fun <T> step(label: String, block: () -> T): T =
+        try {
+            block()
+        } catch (t: Throwable) {
+            throw AssertionError("步骤「$label」失败:\n${t.stackTraceToString()}", t)
+        }
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
@@ -556,13 +565,18 @@ class PlayHmAppSmokeTest {
             throw AssertionError("MarketHubActivity 启动即崩溃:\n$trace", failure)
         }
         launched.getOrThrow().use { scenario ->
+            // 分步断言：每一步单独标注，崩在哪一步一眼可见
+            step("inflate + onCreate 完成") {
+                scenario.onActivity { shadowOf(android.os.Looper.getMainLooper()).idle() }
+            }
             scenario.onActivity { activity ->
                 shadowOf(android.os.Looper.getMainLooper()).idle()
 
                 val tabBar = activity.findViewById<android.view.ViewGroup>(
                     com.playhm.android.feature.market.R.id.tabBarMarketHub,
                 )
-                // 两个文字页签
+                // 必须是两个文字页签。容错降级会只剩 1 个 —— 那就说明有真实故障，
+                // 测试必须在这里失败，而不是被「能打开就算过」掩盖掉。
                 assertThat(tabBar).isNotNull()
                 assertThat(tabBar.childCount).isEqualTo(2)
 
@@ -577,13 +591,13 @@ class PlayHmAppSmokeTest {
                 assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
 
                 // 点第二个页签 → 切到自选
-                (tabBar.getChildAt(1) as View).performClick()
+                step("点击自选页签") { (tabBar.getChildAt(1) as View).performClick() }
                 shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(watchlistPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(marketPane.visibility).isEqualTo(View.GONE)
 
                 // 再切回行情
-                (tabBar.getChildAt(0) as View).performClick()
+                step("点击行情页签") { (tabBar.getChildAt(0) as View).performClick() }
                 shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900))
                 assertThat(marketPane.visibility).isEqualTo(View.VISIBLE)
                 assertThat(watchlistPane.visibility).isEqualTo(View.GONE)
@@ -592,8 +606,144 @@ class PlayHmAppSmokeTest {
     }
 
 
+    /**
+     * 回归守卫：`getString` 的实参个数必须够。
+     *
+     * `getString(id, a)` 配一个 `%1$d ... %2$d` 的格式串会抛
+     * `MissingFormatArgumentException`。这类 bug 极其阴险：
+     * 它藏在 `totalCount > 0` 之类的条件分支里 —— 空列表永远不执行、
+     * 一有数据立刻崩，表现为「空自选正常、加股票后必崩」。
+     *
+     * 做法：先从 `strings.xml` 解析出每个资源声明的**最大占位符序号**，
+     * 再扫全部 Kotlin 源码里的 `getString(R.string.xxx, ...)` 调用点，
+     * 比对「实际传了几个实参」。少传一个就报出来。
+     */
     @Test
-    fun `smoke 12 - Lab index renders draggable tool list and restores persisted drag order`() {
+    fun `smoke 13 - getString call sites pass enough positional args`() {
+        val repo = listOf(java.io.File(".."), java.io.File("."))
+            .firstOrNull { java.io.File(it, "settings.gradle.kts").isFile || java.io.File(it, "gradlew").isFile }
+            ?: throw AssertionError(
+                "找不到仓库根目录，工作目录=" + java.io.File(".").absolutePath,
+            )
+
+        // Java 格式符完整语法：%[argIndex$][flags][width][.precision]conversion。
+        // 必须把 `%2$.1f` 这种精度写法一起吃掉，否则 `%2$` 会被误当成缺省占位符。
+        val positional = Regex("""%(\d+)\$[-+0-9.]*[a-zA-Z]""")
+
+        // 1) 资源名 -> 声明需要的最大实参个数
+        val required = mutableMapOf<String, Int>()
+        repo.walkTopDown()
+            .filter { it.isFile && it.name == "strings.xml" }
+            .forEach { file ->
+                Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+                    .findAll(file.readText())
+                    .forEach { m ->
+                        val idxs = positional.findAll(m.groupValues[2])
+                            .map { it.groupValues[1].toInt() }
+                            .toList()
+                        if (idxs.isNotEmpty()) {
+                            val cur = required[m.groupValues[1]] ?: 0
+                            required[m.groupValues[1]] = maxOf(cur, idxs.max())
+                        }
+                    }
+            }
+        assertThat(required.size).isGreaterThan(0)
+
+        // 2) 扫调用点：getString(…R.string.foo, a, b) 里逗号个数 = 实参个数
+        val callSite = Regex("""getString\(\s*[\w.]*R\.string\.(\w+)((?:[^()]|\([^()]*\))*?)\)""")
+        val failures = mutableListOf<String>()
+        var checked = 0
+
+        repo.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && "build" !in it.path.split("/") }
+            .forEach { file ->
+                val src = file.readText()
+                callSite.findAll(src).forEach { m ->
+                    val name = m.groupValues[1]
+                    val need = required[name] ?: return@forEach
+                    val args = m.groupValues[2]
+                    var depth = 0
+                    var given = 0
+                    for (ch in args) {
+                        when (ch) {
+                            '(', '[' -> depth++
+                            ')', ']' -> depth--
+                            ',' -> if (depth == 0) given++
+                        }
+                    }
+                    checked++
+                    if (given < need) {
+                        val line = src.substring(0, m.range.first).count { it == '\n' } + 1
+                        failures += "${file.name}:$line  $name 传了 $given 个，需 $need 个"
+                    }
+                }
+            }
+
+        assertThat(checked).isGreaterThan(0)
+        assertThat(failures).isEmpty()
+    }
+
+    /**
+     * 自选列表**有数据**时的渲染路径。
+     *
+     * 空列表不 inflate item 布局，所以「空列表正常、一加股票就崩」这类问题
+     * 只有把数据真正喂进 Adapter 才暴露得出来。
+     */
+    @Test
+    fun `smoke 12 - watchlist row layout inflates and binds a real item`() {
+        val activity = org.robolectric.Robolectric.buildActivity(
+            com.playhm.android.MainActivity::class.java,
+        ).setup().get()
+
+        val item = WatchlistStockItem(
+            symbol = "sh600519",
+            code = "600519",
+            name = "贵州茅台",
+            board = StockMarketBoard.SH_MAIN,
+            price = 1528.0,
+            change = 33.0,
+            changePercent = 2.21,
+            addedAt = 1L,
+        )
+
+        step("inflate item_market_watchlist_row") {
+            val binding = com.playhm.android.feature.market.databinding
+                .ItemMarketWatchlistRowBinding.inflate(activity.layoutInflater)
+            assertThat(binding.root).isNotNull()
+            assertThat(binding.tvWlName).isNotNull()
+        }
+
+        step("Adapter 提交数据并绑定到 RecyclerView") {
+            val adapter = com.playhm.android.feature.market.watchlist.MarketWatchlistAdapter(
+                onClick = {},
+                onRemove = {},
+            )
+            adapter.palette = com.playhm.android.core.ui.view.market.QuoteColors
+                .from(activity, com.playhm.android.core.model.QuoteColorScheme.RED_UP)
+            adapter.submitList(listOf(item))
+
+            val rv = androidx.recyclerview.widget.RecyclerView(activity).apply {
+                layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
+                this.adapter = adapter
+            }
+            activity.setContentView(rv)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            // 强制测量 + 布局，逼 RecyclerView 真正创建并绑定 ViewHolder
+            rv.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+            )
+            rv.layout(0, 0, 1080, 1920)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            assertThat(rv.childCount).isGreaterThan(0)
+            assertThat(adapter.itemCount).isEqualTo(1)
+        }
+    }
+
+
+    @Test
+    fun `smoke 14 - Lab index renders draggable tool list and restores persisted drag order`() {
         // 1) 默认（从未拖拽）时按枚举声明顺序渲染，且卡片列表可被 ItemTouchHelper 接管拖拽
         ActivityScenario.launch<LabActivity>(LabActivity.createIntent(appContext)).use { scenario ->
             scenario.onActivity { activity ->

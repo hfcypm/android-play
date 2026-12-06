@@ -11,9 +11,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * 自选股页状态。
@@ -60,6 +62,17 @@ class MarketWatchlistViewModel @Inject constructor(
         viewModelScope.launch {
             repository.watchlistSymbols
                 .drop(1)
+                // ⚠️ 这里的异常必须就地捕获。
+                // `viewModelScope` 默认没有 CoroutineExceptionHandler，Flow 里抛出的异常会
+                // 直接传播成**未捕获异常 → 进程崩溃**（不是显示错误，是闪退）。
+                // 触发条件很具体：空库时 Flow 只发一次、且被 drop(1) 跳过；
+                // 一旦写入数据，观察者才真正开始查询，此时若数据库读失败就会崩 ——
+                // 与「卸载后首开正常、加股票后一读就崩」的现象完全对应。
+                .catch { t ->
+                    Timber.e(t, "watchlistSymbols flow failed")
+                    // 降级：不因观察流中断而停掉整个页面，用户仍可手动下拉刷新
+                    _uiState.update { it.copy(error = t, isInitialLoading = false) }
+                }
                 .collect { symbols ->
                     val newTop = symbols.firstOrNull()
                     val bumpedTop = newTop != null && newTop != lastKnownTopSymbol
