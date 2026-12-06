@@ -234,14 +234,14 @@ class EastMoneySource @Inject constructor(
                 OrderBookLevel("卖三", data.num("f35"), data.long("f36")),
                 OrderBookLevel("卖二", data.num("f37"), data.long("f38")),
                 OrderBookLevel("卖一", data.num("f39"), data.long("f40")),
-            ).filter { it.price != null && it.price > 0.0 },
+            ).filter { level -> level.price?.let { it > 0.0 } ?: false },
             bids = listOf(
                 OrderBookLevel("买一", data.num("f19"), data.long("f20")),
                 OrderBookLevel("买二", data.num("f17"), data.long("f18")),
                 OrderBookLevel("买三", data.num("f15"), data.long("f16")),
                 OrderBookLevel("买四", data.num("f13"), data.long("f14")),
                 OrderBookLevel("买五", data.num("f11"), data.long("f12")),
-            ).filter { it.price != null && it.price > 0.0 },
+            ).filter { level -> level.price?.let { it > 0.0 } ?: false },
             innerVolumeHand = data.long("f49"),
             outerVolumeHand = data.long("f50"),
         )
@@ -253,7 +253,12 @@ class EastMoneySource @Inject constructor(
             "&fields=f62,f66,f69,f72,f75,f78,f81,f84,f164,f174,f184"
         val root = getJsonObject(HOST_PUSH2, path)
         rcOk(root)
-        val data = MarketJson.data(root) ?: return empty()
+        // 无 data 节点 → 返回全空资金流（所有字段可空，UI 侧按「无数据」展示）
+        val data = MarketJson.data(root) ?: return FundFlow(
+            mainYuan = null, superLargeYuan = null, largeYuan = null,
+            mediumYuan = null, smallYuan = null, mainPct = null,
+            superLargePct = null, largePct = null, mediumPct = null, smallPct = null,
+        )
         return FundFlow(
             mainYuan = data.num("f62"),
             superLargeYuan = data.num("f66"),

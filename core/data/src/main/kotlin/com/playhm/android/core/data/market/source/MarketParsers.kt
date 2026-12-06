@@ -8,6 +8,7 @@ import com.playhm.android.core.model.market.MinutePoint
 import com.playhm.android.core.model.market.QuoteSnapshot
 import com.playhm.android.core.model.market.Tick
 import com.playhm.android.core.model.market.TickSide
+import kotlinx.serialization.json.JsonObject
 import java.net.URLEncoder
 
 /**

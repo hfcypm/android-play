@@ -157,7 +157,7 @@ class TencentSource @Inject constructor(
                 "Referer" to "https://gu.qq.com/",
                 "User-Agent" to EastMoneySource.UA,
             ),
-            charset = Charsets.GBK,
+            charset = java.nio.charset.Charset.forName("GBK"),
         )
         if (!raw.ok) throw WanError.fromStatus(raw.status)
         return raw.text

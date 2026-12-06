@@ -2,6 +2,7 @@ package com.playhm.android.core.data.repository
 
 import com.playhm.android.core.common.error.WanError
 import com.playhm.android.core.common.result.AppResult
+import com.playhm.android.core.common.result.runWanCatching
 import com.playhm.android.core.common.result.map
 import com.playhm.android.core.data.cache.PublicCacheCoordinator
 import com.playhm.android.core.data.market.MarketCapability
@@ -162,7 +163,10 @@ class DefaultMarketRepository @Inject constructor(
     // ── 盘口 / 逐笔（不缓存）─────────────────────────────────────────────────
 
     override suspend fun getOrderBook(secId: String): AppResult<OrderBook> =
-        route(MarketCapability.ORDER_BOOK, primary = { eastMoney.orderBook(secId) })
+        // route 返回裸 T（失败时 throw），此处无缓存层，需自己包成 AppResult
+        runWanCatching {
+            route(MarketCapability.ORDER_BOOK, primary = { eastMoney.orderBook(secId) })
+        }
 
     override suspend fun getTicks(secId: String, limit: Int): AppResult<List<Tick>> {
         val code = secId.substringAfter('.')
