@@ -627,17 +627,21 @@ class PlayHmAppSmokeTest {
         val failures = mutableListOf<String>()
         var checked = 0
 
-        // R 是编译期生成的类，直接用 `R.string::class.java` 在某些 AGP 版本下
-        // 会解析失败（Unresolved reference 'string'），按名字加载最稳。
-        val stringClass = Class.forName("com.playhm.android.R\$string")
+        // 字符串资源全部在 core:designsystem（app 模块没有 values/），
+        // 且开了 non-transitive R —— `com.playhm.android.R$string` 根本不存在。
+        // 这里借 designsystem 的 R 拿到「全部字段名」，再按名字去合并资源表取 id，
+        // 绕开「库模块 R 的 id 在 JVM 单测里不可解析」的问题。
+        val stringClass = DesignR.string::class.java
 
         step("逐条校验带位置占位符的字符串资源") {
-            // 用应用 R.string 的字段名，去合并资源表里按名字取 id
+            // 用 designsystem R.string 的字段名，去合并资源表里按名字取 id
             stringClass.declaredFields.forEach { field ->
                 if (field.type != Int::class.javaPrimitiveType) return@forEach
                 if (!field.name.all { it.isLetterOrDigit() || it == '_' }) return@forEach
                 val resId = resources.getIdentifier(
                     field.name, "string", "com.playhm.android",
+                ).takeIf { it != 0 } ?: resources.getIdentifier(
+                    field.name, "string", "com.playhm.android.core.designsystem",
                 )
                 // 取不到 id 就跳过（R 里可能有非资源字段）
                 if (resId == 0) return@forEach
