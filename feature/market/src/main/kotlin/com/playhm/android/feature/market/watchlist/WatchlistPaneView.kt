@@ -17,7 +17,9 @@ import com.playhm.android.core.ui.ext.attachInfiniteScrollListener
 import com.playhm.android.core.ui.view.market.QuotePalette
 import com.playhm.android.feature.market.databinding.ViewWatchlistPaneBinding
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * 自选股面板（可内嵌）。
@@ -102,7 +104,11 @@ class WatchlistPaneView @JvmOverloads constructor(
 
         observeJob = owner.lifecycleScope.launch {
             owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
+                viewModel.uiState
+                    // StateFlow 正常情况下不抛，但 `_uiState` 被下游 update 抛异常污染时
+                    // 会走 error 通道 → 没有 catch 就是进程崩溃。兜住。
+                    .catch { t -> Timber.e(t, "watchlist uiState collect failed") }
+                    .collect { state ->
                     adapter.submitList(state.items)
 
                     binding.progressWatchlist.isVisible = state.isInitialLoading
