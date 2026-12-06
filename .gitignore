@@ -38,3 +38,7 @@ Thumbs.db
 # Test & coverage outputs
 jacoco.exec
 **/jacoco/
+
+# Shared signing keystore is intentionally versioned so every CI/local build
+# can overwrite-install on top of the previous APK (see app/build.gradle.kts).
+!app/keystore/playhm-shared-debug.p12
